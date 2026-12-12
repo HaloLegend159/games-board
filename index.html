@@ -507,7 +507,7 @@ async function fixOne(k) {
   if (pchk) c.pchk = 1;
   w.push(api.putCatalog(k, c));
   await Promise.all(w);
-  render();
+  bgRender();
 }
 window.gmbCoverFail = (el, k) => {
   const box = el.parentNode; el.remove();
@@ -570,10 +570,10 @@ const ytId = u => { const m = String(u || "").match(/(?:youtu\.be\/|v=|embed\/|s
 let rq = 0; const render = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; draw(); }); };
 
 // ================= subscriptions =================
-function watchUser(u) { sub("u:" + u, () => api.listenUser(u, d => { if (d) S.users[u] = d; if (u === S.uid && d) S.profile = d; render(); })); }
-function watchLib(k) { sub("l:" + k, () => api.listenLib(k, d => { S.libs[k] = d; render(); })); }
-function watchGuest(id) { sub("g:" + id, () => api.listenGuest(id, d => { if (d) { S.guests[id] = d; if (d.claimedBy) { watchUser(d.claimedBy); watchLib(d.claimedBy); } else watchLib(id); } render(); })); }
-function watchGroupGames(gid) { sub("gg:" + gid, () => api.listenGroupGames(gid, d => { S.ggames[gid] = d; render(); })); }
+function watchUser(u) { sub("u:" + u, () => api.listenUser(u, d => { if (d) S.users[u] = d; if (u === S.uid && d) S.profile = d; bgRender(); })); }
+function watchLib(k) { sub("l:" + k, () => api.listenLib(k, d => { S.libs[k] = d; bgRender(); })); }
+function watchGuest(id) { sub("g:" + id, () => api.listenGuest(id, d => { if (d) { S.guests[id] = d; if (d.claimedBy) { watchUser(d.claimedBy); watchLib(d.claimedBy); } else watchLib(id); } bgRender(); })); }
+function watchGroupGames(gid) { sub("gg:" + gid, () => api.listenGroupGames(gid, d => { S.ggames[gid] = d; bgRender(); })); }
 
 // ================= routing =================
 function setView(v) {
@@ -587,7 +587,9 @@ function setView(v) {
 window.addEventListener("hashchange", () => setView(location.hash.slice(1)));
 
 // ================= main draw =================
+let lastView = null;
 function draw() {
+  const sy = window.scrollY, sameView = lastView === S.view;
   if (!S.uid) return;
   if (typingInSearch()) { heldRender = true; buildMeta(); return; }
   buildMeta();
@@ -598,11 +600,13 @@ function draw() {
   document.querySelectorAll("nav.tabs a").forEach(a => a.classList.toggle("on", a.dataset.v === S.view));
   ["Play", "Games", "Groups", "People"].forEach(n => $("v" + n).classList.toggle("hidden", S.view !== n.toLowerCase()));
   $("playBar")?.remove();
+  lastView = S.view;
   if (S.view === "play") drawPlay();
   if (S.view === "games") drawGames();
   if (S.view === "groups") drawGroups();
   if (S.view === "people") drawPeople();
   if ($("dlg").open && openCtx) refreshGame();
+  if (sameView && Math.abs(window.scrollY - sy) > 1) window.scrollTo(0, sy);
   const vis = [...document.querySelectorAll("[data-g],[data-lib],[data-gg]")].map(e => e.dataset.g || e.dataset.lib || e.dataset.gg);
   queueFix(vis, false); setTimeout(() => queueFix(Object.keys(S.meta), false), 3000);
 }
@@ -613,12 +617,23 @@ function keepInputs(fn) {
   const vals = {}; document.querySelectorAll(".page input[type=text][id]").forEach(i => { if (i.value) vals[i.id] = i.value; });
   fn();
   for (const [k, v] of Object.entries(vals)) { const el = $(k); if (el && !el.value) el.value = v; }
-  if (id && $(id) && $(id) !== a) { const el = $(id); el.focus(); try { el.setSelectionRange(s, e); } catch (x) {} }
+  if (id && $(id) && $(id) !== a && a.tagName === "INPUT") { const el = $(id); el.focus({ preventScroll: true }); try { el.setSelectionRange(s, e); } catch (x) {} }
+}
+// Only rebuild a page when what it shows actually changed.
+function setHTML(el, html) { if (el._h === html) return false; el.innerHTML = html; el._h = html; return true; }
+["vPlay", "vGames", "vGroups", "vPeople"].forEach(id => Object.defineProperty($(id), "html", { set(h) { setHTML(this, h); } }));
+// Updates from the database or the background fixer wait while someone is using a dropdown or typing,
+// and are bundled so the page isn't rebuilt many times a second.
+let bgT = 0;
+const userBusy = () => { const a = document.activeElement; if (!a || !a.closest || !a.closest(".page")) return false; return a.tagName === "SELECT" || (a.tagName === "INPUT" && !!a.value.trim()) || a.tagName === "TEXTAREA"; };
+function bgRender() {
+  if (bgT) return;
+  bgT = setTimeout(() => { bgT = 0; if (userBusy()) { heldRender = true; return; } render(); }, 600);
 }
 // While someone is typing in a search box, hold page redraws until they leave it.
 let heldRender = false;
 const typingInSearch = () => { const a = document.activeElement; return !!(a && a.closest && a.closest(".page .combo") && a.value.trim()); };
-document.addEventListener("focusout", () => { if (heldRender) setTimeout(() => { if (!typingInSearch()) { heldRender = false; render(); } }, 150); });
+document.addEventListener("focusout", () => { if (heldRender) setTimeout(() => { if (!userBusy() && !typingInSearch()) { heldRender = false; render(); } }, 200); });
 
 // ================= SEARCH COMPONENT =================
 // Shows matching games with thumbnails. Clicking a row adds the game; "Details" previews it first.
@@ -650,6 +665,7 @@ function attachSearch(input, list, opts) {
     if (!seen.has(slug(q))) out.push({ name: q, appid: "", src: "custom" });
     items = out.slice(0, 12); sel = items.length ? 0 : -1; loading = false; draw();
   };
+  if (input._wired) return; input._wired = true;
   input.setAttribute("autocomplete", "off");
   input.addEventListener("input", () => {
     const v = input.value.trim();
@@ -899,7 +915,7 @@ function drawPlay() {
     const gs = Object.entries(S.groups).sort((a, b) => a[1].name.localeCompare(b[1].name));
     const nGames = Object.keys(S.libs[S.uid] || {}).length, hasPeople = friendList().length + myGuestList().length > 0;
     const setup = !(nGames && hasPeople && gs.length) && !S.profile?.hideSetup;
-    v.innerHTML = `<div class="ph"><div class="grow"><h1>Who's playing?</h1><p>Pick who you're playing with, then narrow it down by mood.</p></div></div>
+    v.html = `<div class="ph"><div class="grow"><h1>Who's playing?</h1><p>Pick who you're playing with, then narrow it down by mood.</p></div></div>
       ${setup ? `<div class="panel" style="margin-bottom:18px;display:grid;gap:12px"><div class="row"><h2 class="grow" style="font-size:15px">Get set up</h2><button class="btn sm ghost" id="hideSetup">Hide</button></div>
         <div class="check"><a href="#games" class="${nGames ? "done" : ""}"><i>${nGames ? "✓" : "1"}</i>Add your games${nGames ? ` · ${nGames} added` : " (search, or import from Steam)"}</a>
         <a href="#people" class="${hasPeople ? "done" : ""}"><i>${hasPeople ? "✓" : "2"}</i>Add friends, or people without accounts</a>
@@ -921,7 +937,7 @@ function drawPlay() {
   const tags = Object.keys(tc).sort((a, b) => tc[b] - tc[a]).slice(0, 24);
   const insl = new Set(slIds());
   keepInputs(() => {
-  v.innerHTML = `<div class="ctx"><button class="btn sm ghost" id="pBack">← Change</button><h1 class="grow">${esc(title)}</h1>
+  v.html = `<div class="ctx"><button class="btn sm ghost" id="pBack">← Change</button><h1 class="grow">${esc(title)}</h1>
       ${grp && grp.lastPick && S.meta[grp.lastPick.id] ? `<span class="small muted">Last pick: <a href="#" data-g="${esc(grp.lastPick.id)}">${esc(S.meta[grp.lastPick.id].name)}</a></span>` : ""}</div>
     <div class="filters">
       ${P.mode === "group" ? `<div class="frow"><label>Who's on</label>${people.map(p => `<button class="chip ${ui.tonight.has(p) ? "on" : ""}" data-on="${esc(p)}">${avatar(p, nameOf(p), "sm")}${esc(nameOf(p))}</button>`).join("")}</div>` : ""}
@@ -1017,7 +1033,7 @@ function drawGames() {
   if (ui.gSort === "hrs") shown.sort((a, b) => (b.hrs || 0) - (a.hrs || 0)); else if (ui.gSort === "recent") shown.sort((a, b) => (b.last || 0) - (a.last || 0)); else if (ui.gSort === "new") shown.sort((a, b) => (b.updated || 0) - (a.updated || 0)); else shown.sort((a, b) => a.name.localeCompare(b.name));
   const n = ui.picked.size, selTags = [...new Set([...ui.picked].flatMap(k => (L[k]?.tags || S.meta[k]?.tags || [])))].sort();
   keepInputs(() => {
-  v.innerHTML = `<div class="ph"><div class="grow"><h1>${isMe ? "My games" : `${esc(nameOf(who))}'s games`}</h1><p>${isMe ? "Your games and how much you've played them." : `${esc(nameOf(who))} doesn't have an account, so you keep their list.`}</p></div>
+  v.html = `<div class="ph"><div class="grow"><h1>${isMe ? "My games" : `${esc(nameOf(who))}'s games`}</h1><p>${isMe ? "Your games and how much you've played them." : `${esc(nameOf(who))} doesn't have an account, so you keep their list.`}</p></div>
       ${guests.length ? `<select id="gWho" aria-label="Whose games">${[[S.uid, "My games"], ...guests.map(g => [g.id, g.name + "'s games"])].map(([k, l]) => `<option value="${esc(k)}" ${k === who ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>` : ""}
       ${sid ? `<button class="btn" id="upPt">↻ Update playtimes</button>` : ""}${list.length && !isMe ? `<button class="btn" id="expL">Export list</button>` : ""}</div>
     ${!isMe ? `<div class="row" style="background:rgba(245,185,66,.12);border:1px solid var(--warn);border-radius:10px;padding:10px 14px;margin-bottom:12px"><span class="grow">✏️ You're editing <b>${esc(nameOf(who))}'s</b> games, not your own.</span><button class="btn sm" id="backMine">Back to my games</button></div>` : ""}
@@ -1097,10 +1113,12 @@ async function markRemoved(who, entries, removed) {
   const patch = { removedSteam: [...cur] };
   if (who === S.uid) await api.saveUser(S.uid, patch); else await api.updateGuest(who, patch);
 }
-function steamOps(who, games, zero, auto) {
-  const L = S.libs[who] || {}, now = Date.now(), ops = [], rm = removedSteam(who); const c = { added: 0, hrs: 0, status: 0, skipped: 0 };
+function steamOps(who, games, zero, auto, updateOnly) {
+  const L = S.libs[who] || {}, now = Date.now(), ops = [], rm = removedSteam(who); const c = { added: 0, hrs: 0, status: 0, skipped: 0, notIn: 0 };
   for (const g of games) {
-    const cur = L[g.key]; if (!cur && !zero && !g.hrs) continue;
+    const cur = L[g.key];
+    if (!cur && updateOnly) { c.notIn++; continue; }
+    if (!cur && !zero && !g.hrs) continue;
     if (!cur && rm.has(g.appid)) { c.skipped++; continue; }
     const d = { name: cur?.name || g.name, appid: g.appid, own: true, hrs: g.hrs, last: g.last, src: "steam" };
     if (!cur) { c.added++; d.updated = now; d.s = auto ? autoStatus(g.hrs) : ""; d.sAuto = !!auto; }
@@ -1148,7 +1166,7 @@ async function steamImport(who) {
 }
 function updatePlaytimes(who) {
   const isMe = who === S.uid, sid = isMe ? S.profile?.steamId : S.guests[who]?.steamId; if (!sid) return steamImport(who);
-  pop(`<h2>Update playtimes</h2><p class="muted small">Gets the latest hours from Steam for ${isMe ? "your" : esc(nameOf(who)) + "'s"} games. Games bought since last time are added too.</p>
+  pop(`<h2>Update playtimes</h2><p class="muted small">Gets the latest hours from Steam for the games already in ${isMe ? "your" : esc(nameOf(who)) + "'s"} list. It never adds games. To bring in new Steam games, use Import from Steam.</p>
     <label class="row small" style="gap:8px"><input type="checkbox" id="upAuto" checked> Also update statuses from hours (Owned, not played · Barely touched · Played some · Played a lot). Statuses set by hand stay the same.</label>
     <div class="row"><button class="btn pri" id="upGo">Update</button></div><div class="msg" id="upMsg"></div>`);
   $("upGo").onclick = async () => {
@@ -1156,9 +1174,9 @@ function updatePlaytimes(who) {
     let res; try { res = await steam.owned(sid); } catch (e) { $("upGo").disabled = false; $("upMsg").textContent = steamErr(e); return; }
     if (res.private || !res.games.length) { $("upGo").disabled = false; $("upMsg").innerHTML = privMsg(who); return; }
     const games = res.games.map(g => Object.assign(g, { name: cleanName(g.name), key: slug(g.name) }));
-    const { ops, c } = steamOps(who, games, true, $("upAuto").checked);
+    const { ops, c } = steamOps(who, games, true, $("upAuto").checked, true);
     await api.batch(ops);
-    $("pop").close(); toast(`Hours updated on ${c.hrs} game${c.hrs === 1 ? "" : "s"} · ${c.status} status${c.status === 1 ? "" : "es"} changed · ${c.added} new${c.skipped ? ` · ${c.skipped} you removed left out` : ""}`);
+    $("pop").close(); toast(`Hours updated on ${c.hrs} game${c.hrs === 1 ? "" : "s"} · ${c.status} status${c.status === 1 ? "" : "es"} changed`);
   };
 }
 
@@ -1239,7 +1257,7 @@ function drawGroups() {
   const v = $("vGroups"), id = S.openGroup;
   if (id && S.groups[id]) return drawGroup(id);
   const gs = Object.entries(S.groups).sort((a, b) => a[1].name.localeCompare(b[1].name));
-  v.innerHTML = `<div class="ph"><div class="grow"><h1>Groups</h1><p>A group is the people you play with and the games you play together.</p></div><button class="btn pri" id="ngBtn">New group</button></div>
+  v.html = `<div class="ph"><div class="grow"><h1>Groups</h1><p>A group is the people you play with and the games you play together.</p></div><button class="btn pri" id="ngBtn">New group</button></div>
     ${gs.length ? `<div class="who-grid">${gs.map(([gid, g]) => { const pp = groupPeople(g); return `<a class="whoc" href="#groups-${esc(gid)}" style="text-decoration:none;color:inherit"><span class="avs">${pp.slice(0, 6).map(p => avatar(p, nameOf(p))).join("")}</span><b>${esc(g.name)}</b><small>${pp.length} people · ${countGroupGames(gid)} games</small></a>`; }).join("")}</div>`
     : `<div class="panel empty"><h2>No groups yet</h2><p>Make a group with the people you play with, then add the games you play together.</p><button class="btn pri" id="ngBtn2">New group</button></div>`}`;
   $("ngBtn").onclick = newGroup; if ($("ngBtn2")) $("ngBtn2").onclick = newGroup;
@@ -1271,7 +1289,7 @@ function drawGroup(gid) {
   const v = $("vGroups"), g = S.groups[gid], pp = groupPeople(g), owner = g.owner === S.uid, gg = S.ggames[gid] || {};
   const keys = Object.keys(gg).filter(k => S.meta[k]).sort((a, b) => S.meta[a].name.localeCompare(S.meta[b].name));
   keepInputs(() => {
-  v.innerHTML = `<div class="ph"><div class="grow"><a href="#groups" class="small muted" style="text-decoration:none">← All groups</a><h1 style="margin-top:6px">${esc(g.name)}</h1><p>${pp.length} people · ${countGroupGames(gid)} games</p></div>
+  v.html = `<div class="ph"><div class="grow"><a href="#groups" class="small muted" style="text-decoration:none">← All groups</a><h1 style="margin-top:6px">${esc(g.name)}</h1><p>${pp.length} people · ${countGroupGames(gid)} games</p></div>
       <button class="btn" id="grSet">Settings</button><button class="btn pri lg" data-play="group:${esc(gid)}">▶ Play with this group</button></div>
     <div class="sec"><h2>People</h2><div class="list">${pp.map(p => { const np = !isGuest(p) && S.users[p]?.nowPlaying; return `<div class="li">${avatar(p, nameOf(p))}<div class="nm">${esc(nameOf(p))}${p === S.uid ? " (you)" : ""}<small>${isGuest(p) ? "No account" : p === g.owner ? "Owner" : "Member"}${np && Date.now() - np.at < 864e5 * 3 ? ` · playing ${esc(np.name)}` : ""} · ${Object.keys(lib(p)).length} games</small></div>
       ${(owner && p !== S.uid) || (p === S.uid && !owner) ? `<button class="btn sm ghost danger" data-kick="${esc(p)}">${p === S.uid ? "Leave" : "Remove"}</button>` : ""}</div>`; }).join("")}</div>
@@ -1348,7 +1366,7 @@ function drawPeople() {
   const inc = mine.filter(([, f]) => f.status === "pending" && f.from !== S.uid), out = mine.filter(([, f]) => f.status === "pending" && f.from === S.uid);
   const fl = friendList(), gl = myGuestList();
   keepInputs(() => {
-  v.innerHTML = `<div class="ph"><div class="grow"><h1>People</h1><p>Friends with accounts, plus anyone you keep a list for.</p></div></div>
+  v.html = `<div class="ph"><div class="grow"><h1>People</h1><p>Friends with accounts, plus anyone you keep a list for.</p></div></div>
     <div class="pgrid">
       <div class="panel"><h2>Your friend code</h2><div class="code">${esc(S.profile?.code || "")}</div><div class="row"><button class="btn sm" id="cpCode">Copy code</button></div>
         <h2 style="margin-top:8px">Add a friend</h2><div class="row"><input type="text" id="fCode" placeholder="Their 6-character code" maxlength="6" style="text-transform:uppercase;flex:1 1 150px" autocomplete="off"><button class="btn pri" id="fAdd">Send request</button></div><div class="msg" id="fMsg"></div>
@@ -1485,13 +1503,13 @@ api.onAuth(async u => {
   unBoot.push(api.listenFriends(u.uid, d => {
     S.friends = d;
     Object.values(d).forEach(f => f.users.forEach(x => { if (x !== S.uid) { watchUser(x); if (f.status === "accepted") watchLib(x); } }));
-    render();
+    bgRender();
   }));
-  unBoot.push(api.listenMyGuests(u.uid, d => { S.myGuests = d; Object.entries(d).forEach(([id, g]) => { S.guests[id] = g; watchGuest(id); }); render(); }));
+  unBoot.push(api.listenMyGuests(u.uid, d => { S.myGuests = d; Object.entries(d).forEach(([id, g]) => { S.guests[id] = g; watchGuest(id); }); bgRender(); }));
   unBoot.push(api.listenGroups(u.uid, d => {
     S.groups = d;
     Object.entries(d).forEach(([gid, g]) => { watchGroupGames(gid); g.members.forEach(m => { watchUser(m); watchLib(m); }); (g.guests || []).forEach(watchGuest); });
-    render();
+    bgRender();
   }));
   setView(location.hash.slice(1) || "play");
   if (isNew) {
