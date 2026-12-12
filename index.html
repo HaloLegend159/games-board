@@ -4,315 +4,231 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Games Mega Board</title>
-<meta name="description" content="Track the games you and your friends own, who wants to play what, and let the board pick tonight's game.">
+<meta name="description" content="Add your games, group up with friends, and let the board help you decide what to play tonight.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0e1014;--s1:#15181e;--s2:#1c2028;--s3:#242a34;--line:#2a303b;--ink:#e8eaf0;--dim:#8b93a6;--faint:#5d6576;--acc:#4c8dff;--acc2:#7aa9ff;--ok:#34c38f;--warn:#f5b942;--bad:#ef5350;
---wish:#6b8afd;--owned:#a78bfa;--barely:#f5b942;--some:#34c38f;--lots:#1f9d66;--playing:#f97316;--dislike:#ef5350;--r:10px}
+:root{--bg:#0e1014;--s1:#15181e;--s2:#1c2028;--s3:#252a34;--line:#2a303b;--line2:#3a4250;--ink:#e8eaf0;--dim:#8b93a6;--faint:#5d6576;--acc:#4c8dff;--acc2:#7aa9ff;--ok:#34c38f;--warn:#f5b942;--bad:#ef5350;
+--unk:#5d6576;--wish:#6b8afd;--owned:#a78bfa;--barely:#f5b942;--some:#34c38f;--lots:#1f9d66;--playing:#f97316;--dislike:#ef5350}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:120px}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3{margin:0;line-height:1.2;font-weight:600;letter-spacing:-.01em}
+p{margin:0}
 button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 button:disabled{cursor:default;opacity:.5}
 a{color:var(--acc2)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.wrap{max-width:1320px;margin:0 auto;padding-left:20px;padding-right:20px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--s2);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:40px;font-weight:500;font-size:14px;white-space:nowrap}
+.wrap{max-width:1280px;margin:0 auto;padding-left:20px;padding-right:20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--s2);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:40px;font-weight:500;font-size:14px;white-space:nowrap;text-decoration:none;color:var(--ink)}
 .btn:hover:not(:disabled){background:var(--s3)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn.pri:hover:not(:disabled){background:#3a7cf0}
 .btn.ghost{background:transparent;border-color:transparent;color:var(--dim)}
 .btn.ghost:hover:not(:disabled){background:var(--s2);color:var(--ink)}
-a.btn{text-decoration:none;color:var(--ink)}
-a.btn.pri{color:#fff}
 .btn.sm{min-height:32px;padding:4px 10px;font-size:13px}
+.btn.lg{min-height:48px;padding:10px 22px;font-size:15px;font-weight:600}
 .btn.danger{color:var(--bad)}
 select,input[type=text],input[type=url],textarea{background:var(--s1);border:1px solid var(--line);border-radius:8px;padding:8px 11px;min-height:40px;font-size:16px}
-select{padding-right:28px}
 textarea{width:100%;resize:vertical}
 input::placeholder,textarea::placeholder{color:var(--faint)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
 .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 12px;font-size:13px;min-height:34px;color:var(--dim)}
-.chip:hover{color:var(--ink);border-color:#3a4250}
-.chip.on{background:rgba(76,141,255,.14);border-color:var(--acc);color:var(--ink)}
+.chip:hover{color:var(--ink);border-color:var(--line2)}
+.chip.on{background:rgba(76,141,255,.15);border-color:var(--acc);color:var(--ink)}
+.chip .n{font-size:11px;color:var(--faint)}
 .muted{color:var(--dim)}
 .small{font-size:13px}
 .hidden{display:none!important}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .grow{flex:1 1 auto}
 .av{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;font-size:11px;font-weight:600;color:#fff;flex:none}
+.av.sm{width:20px;height:20px;font-size:9px}
+.avs{display:flex}.avs .av{border:2px solid var(--s1);margin-left:-6px}.avs .av:first-child{margin-left:0}
+.panel{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:18px}
+.empty{text-align:center;padding:48px 20px;display:grid;gap:12px;justify-items:center}
+.empty h2{font-size:19px}
+.empty p{max-width:460px;color:var(--dim)}
+.sdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+[data-s=""]{--c:var(--unk)}[data-s=wish]{--c:var(--wish)}[data-s=owned]{--c:var(--owned)}[data-s=barely]{--c:var(--barely)}[data-s=some]{--c:var(--some)}[data-s=lots]{--c:var(--lots)}[data-s=playing]{--c:var(--playing)}[data-s=dislike]{--c:var(--dislike)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-#top{position:sticky;top:0;z-index:20;background:rgba(14,16,20,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.bar{display:flex;align-items:center;gap:12px;min-height:60px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
-.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:-.01em;margin-right:8px}
-.logo i{width:28px;height:28px;border-radius:7px;background:var(--acc);display:grid;place-items:center;font-style:normal}
-.logo i svg{width:16px;height:16px}
-#gSel{min-height:36px;font-size:14px;font-weight:500;background:var(--s2)}
-.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
-.tabs a{display:flex;align-items:center;gap:6px;padding:10px 12px;color:var(--dim);text-decoration:none;font-size:14px;font-weight:500;border-bottom:2px solid transparent;white-space:nowrap}
-.tabs a:hover{color:var(--ink)}
-.tabs a.on{color:var(--ink);border-bottom-color:var(--acc)}
-.cnt{background:var(--s3);color:var(--dim);border-radius:999px;font-size:11px;padding:1px 7px;font-weight:600}
-.cnt.alert{background:var(--acc);color:#fff}
+#top{position:sticky;top:0;z-index:20;background:rgba(14,16,20,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:6px;min-height:58px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;margin-right:14px;color:var(--ink);text-decoration:none}
+.logo i{width:28px;height:28px;border-radius:7px;background:var(--acc);display:grid;place-items:center}
+.logo svg{width:16px;height:16px}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.tabs a{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:8px;color:var(--dim);text-decoration:none;font-size:14px;font-weight:500;white-space:nowrap}
+nav.tabs a:hover{color:var(--ink);background:var(--s1)}
+nav.tabs a.on{color:var(--ink);background:var(--s2)}
+nav.tabs a.play{color:#fff;background:var(--acc)}
+nav.tabs a.play.on{box-shadow:0 0 0 2px rgba(76,141,255,.35)}
+.cnt{background:var(--acc);color:#fff;border-radius:999px;font-size:11px;padding:0 6px;font-weight:600}
 #meBtn{display:flex;align-items:center;gap:8px;background:none;border:1px solid transparent;border-radius:8px;padding:4px 8px 4px 4px;font-size:14px;font-weight:500}
 #meBtn:hover{background:var(--s2)}
-@media(max-width:700px){#top{position:static}.bar{gap:8px}#gSel{flex:1 1 140px}}
-#demoNote{background:#2a2410;color:var(--warn);font-size:13px;padding:6px 20px;text-align:center;border-bottom:1px solid #4a3d12}
+#demoNote{background:#2a2410;color:var(--warn);font-size:13px;padding:6px 20px;text-align:center}
+@media(max-width:700px){#top{position:static}.logo span{display:none}.logo{margin-right:4px}}
 </style>
 <div id="top">
   <div class="wrap bar">
-    <div class="logo"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="15.5" cy="12" r=".6" fill="#fff"/><circle cx="17.5" cy="14" r=".6" fill="#fff"/></svg></i>Games Mega Board</div>
-    <select id="gSel" aria-label="Group"></select>
-    <button class="btn sm ghost" id="gSetBtn">Group settings</button>
-    <span class="grow"></span>
-    <button id="meBtn"><span class="av" id="meAv"></span><span id="meName">You</span></button>
-  </div>
-  <div class="wrap">
-    <nav class="tabs" id="tabs">
-      <a href="#board" data-v="board">Board</a>
-      <a href="#shortlist" data-v="shortlist">Shortlist <span class="cnt" id="slCnt">0</span></a>
-      <a href="#mine" data-v="mine">My games <span class="cnt" id="mineCnt">0</span></a>
-      <a href="#friends" data-v="friends">Friends <span class="cnt" id="frCnt">0</span></a>
+    <a class="logo" href="#play"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="15.5" cy="12" r=".6" fill="#fff"/><circle cx="17.5" cy="14" r=".6" fill="#fff"/></svg></i><span>Games Mega Board</span></a>
+    <nav class="tabs">
+      <a href="#play" data-v="play" class="play">▶ Play</a>
+      <a href="#games" data-v="games">Games</a>
+      <a href="#groups" data-v="groups">Groups</a>
+      <a href="#people" data-v="people">People <span class="cnt hidden" id="reqCnt"></span></a>
     </nav>
+    <span class="grow"></span>
+    <button id="meBtn"><span id="meAv"></span><span id="meName"></span></button>
   </div>
-  <div id="demoNote" class="hidden">Demo mode (?demo in the address): data stays in this browser and isn't shared. Open your profile (top right) to switch test accounts. Remove ?demo to use the real site.</div>
+  <div id="demoNote" class="hidden">Demo mode: data stays in this browser only. Open your profile (top right) to switch test accounts. Remove ?demo from the address to use the real site.</div>
 </div>
 
 <style>
-.page{padding-top:24px;padding-bottom:80px}
-.ph{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.page{padding-top:26px;padding-bottom:110px}
+.ph{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:20px}
 .ph h1{font-size:24px}
-.ph p{margin:2px 0 0;color:var(--dim);font-size:14px}
-.panel{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:16px}
-.panel h2{font-size:15px}
-.empty{text-align:center;padding:56px 20px;display:grid;gap:12px;justify-items:center}
-.empty h2{font-size:20px}
-.empty p{margin:0;max-width:460px;color:var(--dim)}
-</style>
-
-<!-- ================= NO GROUP ================= -->
-<section id="vNoGroup" class="wrap page hidden">
-  <div class="panel empty">
-    <h2>Create your first group</h2>
-    <p>A group is a shared board for you and the friends you play with. Everyone's games show up on it, and it can pick tonight's game for you.</p>
-    <div class="row"><button class="btn pri" id="ngBtn1">Create a group</button><a class="btn" href="#mine">Import my games first</a></div>
-  </div>
-</section>
-
-<!-- ================= BOARD ================= -->
-<style>
-.tonight{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start}
-@media(max-width:760px){.tonight{grid-template-columns:1fr}}
-.who{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.who .chip{padding-left:4px}
-.who .chip .av{width:24px;height:24px}
-.opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-#pick{margin-top:14px;display:flex;gap:14px;align-items:center;background:var(--s2);border:1px solid var(--acc);border-radius:10px;padding:10px;flex-wrap:wrap}
-#pick .cv{width:180px;border-radius:7px}
-#pick h3{font-size:20px}
-.np{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px;align-items:center}
-.np>span{font-size:13px;color:var(--dim);margin-right:4px}
-.npi{display:flex;align-items:center;gap:8px;background:var(--s1);border:1px solid var(--line);border-radius:999px;padding:3px 12px 3px 3px;font-size:13px}
-.npi b{font-weight:600}
-.npi:hover{border-color:#3a4250}
-.tool{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:18px 0 10px}
-.tool input[type=text]{flex:1 1 220px}
-.tool select{font-size:14px;min-height:38px}
-#tagChips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-#tagChips .chip{min-height:30px;padding:3px 10px;font-size:12.5px}
-#count{font-size:13px;color:var(--dim);margin-bottom:12px}
-</style>
-<section id="vBoard" class="wrap page hidden">
-  <div class="ph"><div class="grow"><h1 id="bTitle">Board</h1><p id="bSub"></p></div>
-    <button class="btn" id="addPh">Add person without account</button>
-    <button class="btn pri" id="addBtn">Add game</button></div>
-
-  <div class="panel tonight">
-    <div>
-      <h2>Who's playing tonight?</h2>
-      <div class="who" id="crewChips"></div>
-      <div class="opts"><button class="chip on" id="tDis">Hide games someone disliked</button><button class="chip" id="tOwn">Everyone owns it</button></div>
-    </div>
-    <div class="row"><button class="btn pri" id="rollBtn">Pick a game for us</button></div>
-    <div id="pick" class="hidden" style="grid-column:1/-1"></div>
-  </div>
-
-  <div class="np" id="npRow"></div>
-
-  <div class="tool">
-    <input type="text" id="q" placeholder="Search games" aria-label="Search games">
-    <select id="fCrewList" aria-label="Group list"><option value="">All games</option><option value="hot">Hot for us</option><option value="barely">Barely touched</option><option value="wish">Group wishlist</option></select>
-    <select id="fWho" aria-label="Whose status"></select>
-    <select id="fStatus" aria-label="Status"></select>
-    <select id="fMode" aria-label="How to play"></select>
-    <select id="sort" aria-label="Sort"><option value="best">Best match</option><option value="az">A to Z</option><option value="new">Recently added</option></select>
-    <button class="btn ghost sm" id="clearBtn">Reset</button>
-  </div>
-  <div id="tagChips"></div>
-  <div class="row" style="justify-content:space-between;margin-bottom:12px"><div id="count"></div><button class="btn sm" id="addShown">Add all shown to shortlist</button></div>
-  <div class="grid" id="grid"></div>
-  <div class="row" style="justify-content:center;margin-top:18px"><button class="btn hidden" id="moreBtn">Show more</button></div>
-</section>
-
-<style>
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
-.card{position:relative;background:var(--s1);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;cursor:pointer;display:flex;flex-direction:column;transition:border-color .12s,transform .12s}
-.card:hover{border-color:#3a4250;transform:translateY(-1px)}
-.card.insl{border-color:var(--acc)}
+.ph p{margin-top:3px;color:var(--dim);font-size:14px}
+.sec{margin-top:26px}
+.sec>h2{font-size:15px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{position:relative;background:var(--s1);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;transition:border-color .12s,transform .12s;text-align:left;padding:0}
+.card:hover{border-color:var(--line2);transform:translateY(-1px)}
+.card.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.card.insl{border-color:var(--acc2)}
 .cv{position:relative;aspect-ratio:460/215;background:linear-gradient(135deg,#1f2633,#2a2236);display:grid;place-items:center;overflow:hidden}
 .cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cv i{font-style:normal;font-weight:600;padding:10px;text-align:center;font-size:14px;line-height:1.25;color:#c5cad6}
-.badge{position:absolute;top:8px;left:8px;z-index:1;font-size:11px;font-weight:600;border-radius:5px;padding:2px 7px;background:rgba(10,12,16,.82);color:#fff;border:1px solid rgba(255,255,255,.14)}
-.badge.hot{background:var(--playing);border-color:transparent}
-.slbtn{position:absolute;top:7px;right:7px;z-index:2;background:rgba(10,12,16,.78);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:6px;font-size:12px;font-weight:600;padding:3px 8px;min-height:28px;opacity:.9}
-.card:hover .slbtn{opacity:1}
+.card .bd{padding:9px 11px 11px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card h3{font-size:14px;font-weight:600}
+.card .meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--dim)}
+.card .meta .st{display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.card .who{margin-top:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}
+.cbox{position:absolute;top:8px;left:8px;z-index:2;width:24px;height:24px;border-radius:6px;background:rgba(10,12,16,.8);border:1.5px solid rgba(255,255,255,.5);display:grid;place-items:center;color:#fff;font-size:14px}
+.card.sel .cbox{background:var(--acc);border-color:var(--acc)}
+.slbtn{position:absolute;top:7px;right:7px;z-index:2;background:rgba(10,12,16,.8);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:6px;font-size:12px;font-weight:600;padding:3px 8px;min-height:28px}
 .card.insl .slbtn{background:var(--acc);border-color:var(--acc)}
-.card .bd{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;flex:1}
-.card h3{font-size:14.5px;font-weight:600}
 .tags{display:flex;flex-wrap:wrap;gap:4px}
 .tags span{font-size:11.5px;color:var(--dim);background:var(--s2);border-radius:4px;padding:1px 6px}
-.pp{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto}
-.pp span{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:500;color:var(--faint);padding:1px 0}
-.pp span::before{content:"";width:8px;height:8px;border-radius:50%;border:1.5px solid var(--faint)}
-.pp span[data-s]:not([data-s=""]){color:var(--ink)}
-.pp span[data-s]:not([data-s=""])::before{border:0;background:var(--c)}
-.pp span+span{margin-left:6px}
-.sdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c)}
-[data-s=wish]{--c:var(--wish)}[data-s=owned]{--c:var(--owned)}[data-s=barely]{--c:var(--barely)}[data-s=some]{--c:var(--some)}[data-s=lots]{--c:var(--lots)}[data-s=playing]{--c:var(--playing)}[data-s=dislike]{--c:var(--dislike)}
-.score{font-size:11.5px;color:var(--acc2);font-weight:600}
-.stag{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500}
-.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--dim);margin-bottom:12px}
-.legend span{display:inline-flex;align-items:center;gap:6px}
-</style>
-
-<!-- ================= SHORTLIST ================= -->
-<style>
-.sl{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:14px 0}
-.sli{position:relative;background:var(--s2);border:2px solid transparent;border-radius:10px;overflow:hidden;cursor:pointer;transition:transform .08s,border-color .08s}
-.sli b{display:block;padding:7px 36px 8px 10px;font-size:13.5px;font-weight:600;line-height:1.25}
-.sli .x{position:absolute;right:4px;bottom:3px;background:none;border:0;color:var(--dim);font-size:16px;width:30px;height:30px;border-radius:6px}
-.sli .x:hover{background:var(--s3);color:var(--ink)}
-.sli.hot{border-color:var(--acc2);transform:scale(1.03)}
-.sli.win{border-color:var(--acc);box-shadow:0 0 0 3px rgba(76,141,255,.35)}
-#slResult{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--s2);border:1px solid var(--acc);border-radius:10px;padding:12px 14px}
-#slResult h3{font-size:22px}
-</style>
-<section id="vShortlist" class="wrap page hidden">
-  <div class="ph"><div class="grow"><h1>Shortlist</h1><p>Narrow it down together, then spin. Everyone in the group sees the same list and the same result.</p></div>
-    <button class="btn" id="slClear">Clear list</button><button class="btn pri" id="spinBtn">Spin</button></div>
-  <div id="slResult" class="hidden"></div>
-  <div class="sl" id="slList"></div>
-  <div class="panel empty hidden" id="slEmpty"><h2>Your shortlist is empty</h2><p>On the Board, tap <b>+ Shortlist</b> on games you're considering, or filter the board and use <b>Add all shown to shortlist</b>.</p><a class="btn" href="#board">Go to the board</a></div>
-</section>
-
-<!-- ================= MY GAMES ================= -->
-<style>
-.stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.addbar{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:18px}
-.addbar input{width:100%;min-height:46px;font-size:16px}
-.addbar select{min-height:46px}
-.combo{position:relative;flex:1 1 260px}
-.sugs{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 14px 40px rgba(0,0,0,.5);max-height:380px;overflow:auto}
-.sug{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-radius:7px;padding:6px 8px;text-align:left;font-size:14px}
-.sug:hover,.sug.on{background:var(--s3)}
-.sug img,.sug .noimg{width:64px;height:24px;object-fit:cover;border-radius:3px;background:var(--s3);flex:none}
-.sug small{color:var(--faint);font-size:11.5px;flex:none}
-.stats button{display:flex;align-items:center;gap:8px;background:var(--s1);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:13px;color:var(--dim)}
-.stats button b{color:var(--ink);font-weight:600}
-.stats button.on{border-color:var(--acc);color:var(--ink)}
-</style>
-<section id="vMine" class="wrap page hidden">
-  <div class="ph"><div class="grow"><h1>My games</h1><p>Your games and statuses. They show up automatically on every group you're in.</p></div>
-    <button class="btn" id="mImport">Import a list</button></div>
-  <div class="addbar"><div class="combo grow"><input type="text" id="mSearch" placeholder="Search Steam to add a game…" aria-label="Search for a game to add"><div class="sugs hidden" id="mSug"></div></div>
-    <select id="mSt" aria-label="Status for added games"></select></div>
-  <div class="stats" id="mStats"></div>
-  <div class="tool" style="margin-top:0"><input type="text" id="mq" placeholder="Search my games" aria-label="Search my games"></div>
-  <div class="grid" id="mGrid"></div>
-  <div class="panel empty hidden" id="mEmpty"><h2>No games yet</h2><p>Search above to add games one by one, or paste in a whole list (or the text from your Steam games page) to add them all at once.</p><button class="btn pri" id="mImport2">Import a list</button></div>
-</section>
-
-<!-- ================= FRIENDS ================= -->
-<style>
-.fgrid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start}
-@media(max-width:820px){.fgrid{grid-template-columns:1fr}}
-.code{font-size:30px;font-weight:700;letter-spacing:.14em;color:var(--ink);font-variant-numeric:tabular-nums}
 .list{display:grid;gap:6px}
 .li{display:flex;align-items:center;gap:10px;background:var(--s2);border-radius:8px;padding:8px 10px;flex-wrap:wrap}
 .li .nm{flex:1 1 140px;font-weight:500}
 .li .nm small{display:block;font-weight:400;color:var(--dim);font-size:12px}
 .msg{font-size:13px;color:var(--warn);min-height:1.2em}
-.sec{display:grid;gap:10px}
-.sec+.sec{margin-top:20px}
-.sec h2{font-size:14px;color:var(--dim);font-weight:600}
+.code{font-size:30px;font-weight:700;letter-spacing:.14em;font-variant-numeric:tabular-nums}
 </style>
-<section id="vFriends" class="wrap page hidden">
-  <div class="ph"><div class="grow"><h1>Friends</h1><p>Add friends with their friend code, then add them to your groups.</p></div></div>
-  <div class="fgrid">
-    <div class="panel sec">
-      <h2>Your friend code</h2>
-      <div class="code" id="myCode"></div>
-      <div class="row"><button class="btn sm" id="cpCode">Copy code</button></div>
-      <h2 style="margin-top:10px">Add a friend</h2>
-      <div class="row"><input type="text" id="fCode" placeholder="Their 6-character code" maxlength="6" style="text-transform:uppercase;flex:1 1 150px" autocomplete="off"><button class="btn pri" id="fAdd">Send request</button></div>
-      <div class="msg" id="fMsg"></div>
-    </div>
-    <div class="panel" id="fLists"></div>
-  </div>
-</section>
+
+<!-- ============ SEARCH COMPONENT STYLE ============ -->
+<style>
+.combo{position:relative;flex:1 1 280px}
+.combo input{width:100%;min-height:46px;padding-left:40px}
+.combo .ico{position:absolute;left:13px;top:13px;width:18px;height:18px;color:var(--faint);pointer-events:none}
+.sugs{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 14px 40px rgba(0,0,0,.55);max-height:430px;overflow:auto}
+.sug{display:flex;align-items:center;gap:10px;width:100%;border-radius:7px;padding:6px 8px;cursor:pointer}
+.sug:hover,.sug.on{background:var(--s3)}
+.sug img,.sug .noimg{width:92px;height:35px;object-fit:cover;border-radius:4px;background:var(--s3);flex:none}
+.sug .nm{flex:1 1 auto;font-size:14px;font-weight:500}
+.sug .nm small{display:block;font-size:12px;color:var(--faint);font-weight:400}
+.sug .btn{min-height:30px;font-size:12.5px;padding:3px 10px}
+.sugnote{padding:8px 10px;font-size:13px;color:var(--dim)}
+.addbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:12px}
+</style>
+
+<!-- ================= PLAY ================= -->
+<style>
+.who-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.whoc{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:16px;text-align:left;display:grid;gap:10px;min-height:120px;align-content:start}
+.whoc:hover{border-color:var(--acc)}
+.whoc b{font-size:16px;font-weight:600}
+.whoc small{color:var(--dim);font-size:13px}
+.whoc .ic{width:36px;height:36px;border-radius:9px;background:var(--s3);display:grid;place-items:center;font-size:18px}
+.ctx{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.ctx h1{font-size:22px}
+.filters{display:grid;gap:12px;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+.frow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.frow>label{font-size:12.5px;color:var(--dim);font-weight:600;min-width:92px}
+.frow .chip{min-height:32px;padding:4px 11px}
+.frow input[type=text]{flex:1 1 200px;min-height:38px}
+.frow select{min-height:38px;font-size:14px}
+#playBar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:rgba(21,24,30,.97);border-top:1px solid var(--line);backdrop-filter:blur(8px)}
+#playBar .wrap{display:flex;align-items:center;gap:10px;min-height:66px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+.spin{position:fixed;inset:0;z-index:60;background:rgba(4,5,8,.82);display:grid;place-items:center;padding:20px}
+.spin .box{width:min(460px,100%);text-align:center;display:grid;gap:14px}
+.spin .cv{border-radius:12px;border:2px solid var(--acc)}
+.spin h2{font-size:24px}
+</style>
+<section id="vPlay" class="wrap page hidden"></section>
+
+<!-- ================= GAMES ================= -->
+<section id="vGames" class="wrap page hidden"></section>
+
+<!-- ================= GROUPS ================= -->
+<section id="vGroups" class="wrap page hidden"></section>
+
+<!-- ================= PEOPLE ================= -->
+<style>
+.pgrid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:820px){.pgrid{grid-template-columns:1fr}}
+.pgrid .panel{display:grid;gap:12px}
+.pgrid h2{font-size:14px;color:var(--dim);font-weight:600}
+</style>
+<section id="vPeople" class="wrap page hidden"></section>
 
 <!-- ================= DIALOGS ================= -->
 <style>
 dialog{background:var(--s1);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:0;width:min(820px,calc(100vw - 20px));max-height:calc(100vh - 30px);box-shadow:0 20px 60px rgba(0,0,0,.5)}
-dialog.small{width:min(520px,calc(100vw - 20px))}
-dialog::backdrop{background:rgba(4,5,8,.7)}
-.dh{position:relative}
-.dh .cv{width:100%;max-height:300px;aspect-ratio:460/215}
-.dh iframe{width:100%;aspect-ratio:16/9;border:0;display:block}
-.xbtn{position:absolute;top:10px;right:10px;z-index:3;background:rgba(0,0,0,.6);border:0;color:#fff;border-radius:8px;width:36px;height:36px;font-size:16px}
+dialog.small{width:min(540px,calc(100vw - 20px))}
+dialog::backdrop{background:rgba(4,5,8,.72)}
+.dh{position:relative;background:#000}
+.dh .cv{width:100%;max-height:320px}
+.dh iframe,.dh video{width:100%;aspect-ratio:16/9;border:0;display:block;background:#000}
+.xbtn{position:absolute;top:10px;right:10px;z-index:3;background:rgba(0,0,0,.65);border:0;color:#fff;border-radius:8px;width:36px;height:36px;font-size:16px}
 .db{padding:20px;display:grid;gap:16px}
 .db h2{font-size:22px}
-.db h3{font-size:14px;color:var(--dim);font-weight:600}
-.links{display:flex;gap:8px;flex-wrap:wrap}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.db h3{font-size:13px;color:var(--dim);font-weight:600;text-transform:none}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 label.f{display:grid;gap:5px;font-size:13px;color:var(--dim);font-weight:500}
-.mine{background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:10px}
-.mine .row select{flex:1 1 180px}
-.ptab{display:grid;gap:6px}
-.prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 10px;border-radius:8px;background:var(--s2)}
-.prow .nm{display:flex;align-items:center;gap:8px;font-weight:500}
-.prow .nm small{color:var(--dim);font-weight:400;font-size:12px}
-.prow .st{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap;font-size:13px}
-.prow select{min-height:34px;font-size:13px;padding:4px 26px 4px 8px}
-.prow .with{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:12px;color:var(--dim)}
-.prow .with .chip{min-height:26px;padding:1px 9px;font-size:12px}
-.want{background:none;border:1px solid var(--line);border-radius:8px;min-width:34px;height:34px;font-size:15px;color:var(--faint)}
+.you{background:var(--s2);border:1px solid var(--acc);border-radius:10px;padding:12px;display:grid;gap:10px}
+.you .row select{flex:1 1 170px}
+.prow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:var(--s2);flex-wrap:wrap;font-size:13.5px}
+.prow .nm{flex:1 1 120px;display:flex;align-items:center;gap:8px;font-weight:500}
+.prow .st{display:flex;align-items:center;gap:6px}
+.prow select{min-height:32px;font-size:13px;padding:3px 8px}
+.want{background:none;border:1px solid var(--line);border-radius:8px;min-width:40px;height:40px;font-size:16px;color:var(--faint)}
 .want.on{color:var(--warn);border-color:var(--warn)}
-.steps{display:flex;gap:6px}
-.steps i{height:4px;flex:1;border-radius:2px;background:var(--s3)}
-.steps i.on{background:var(--acc)}
 details summary{cursor:pointer;color:var(--dim);font-size:14px;font-weight:500}
-hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:var(--s3);border:1px solid var(--line);color:var(--ink);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:100;box-shadow:0 10px 30px rgba(0,0,0,.4)}
-#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
+.steps{display:flex;gap:6px}.steps i{height:4px;flex:1;border-radius:2px;background:var(--s3)}.steps i.on{background:var(--acc)}
+.rv{display:grid;gap:4px;max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px}
+.rv label{display:flex;align-items:center;gap:10px;padding:5px 6px;border-radius:6px;font-size:14px}
+.rv label:hover{background:var(--s2)}
+.rv img,.rv .noimg{width:80px;height:30px;object-fit:cover;border-radius:3px;background:var(--s3);flex:none}
+.rv small{color:var(--faint);font-size:12px}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(20px);background:var(--s3);border:1px solid var(--line);color:var(--ink);padding:10px 14px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:100;box-shadow:0 10px 30px rgba(0,0,0,.4);display:flex;gap:12px;align-items:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+#toast button{background:none;border:0;color:var(--acc2);font-weight:600;padding:0}
 #gate{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:50;padding:20px}
 #gate .box{max-width:420px;text-align:center;display:grid;gap:16px;justify-items:center}
 #gate h1{font-size:30px}
-#gate .logo{font-size:15px;margin:0}
-.feat{display:grid;gap:8px;text-align:left;font-size:14px;color:var(--dim);margin:6px 0}
+.feat{display:grid;gap:8px;text-align:left;font-size:14px;color:var(--dim)}
 .feat div{display:flex;gap:10px}
 .feat div::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-top:8px}
+.check{display:grid;gap:8px}
+.check a{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;background:var(--s2);text-decoration:none;color:var(--ink);font-weight:500}
+.check a:hover{background:var(--s3)}
+.check a i{width:24px;height:24px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center;font-style:normal;font-size:13px;flex:none}
+.check a.done i{background:var(--ok);border-color:var(--ok);color:#06140e}
+.check a.done{color:var(--dim)}
 </style>
 <dialog id="dlg"></dialog>
 <dialog id="pop" class="small"><div class="db" id="popBody"></div></dialog>
 <div id="toast" role="status"></div>
+<div id="spin" class="spin hidden"><div class="box" id="spinBox"></div></div>
 <div id="gate"><div class="box" id="gateBox"><p class="muted">Loading…</p></div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -328,78 +244,92 @@ const firebaseConfig = {
   messagingSenderId: "622199774186",
   appId: "1:622199774186:web:c2dd29c14598475c58f093"
 };
-// Steam search relay: paste your Cloudflare Worker URL here (see SETUP.md), e.g. "https://steam-search.yourname.workers.dev"
+// ===== Steam relay (Cloudflare Worker) =====
 const STEAM_PROXY = "https://steam-search.kidkat159.workers.dev";
-// =====================================================================================================
 </script>
 <script>
 {
-// ================= constants =================
-const STATUS = [["", "No status"], ["wish", "Wishlist"], ["owned", "Owned, not played"], ["barely", "Barely touched"],
-  ["some", "Played some"], ["lots", "Played a lot"], ["playing", "Playing now"], ["dislike", "Disliked"]];
+// ================= constants & helpers =================
+const STATUS = [["", "Unknown"], ["wish", "Wishlist"], ["owned", "Owned, not played"], ["barely", "Barely touched"], ["some", "Played some"], ["lots", "Played a lot"], ["playing", "Playing now"], ["dislike", "Disliked"]];
 const SL = Object.fromEntries(STATUS);
 const MODES = [["", "Any way"], ["solo", "Solo"], ["solojoin", "Solo, others can join"], ["duo", "With 1 other"], ["crew", "Small group"], ["party", "Party"]];
 const ML = Object.fromEntries(MODES);
-const OWNS = new Set(["owned", "barely", "some", "lots", "playing"]);
-const CREW = { hot: "Hot for us", barely: "Barely touched", wish: "Group wishlist" };
-const BASE_TAGS = ["Small group (3+)", "Party (5+)", "Non-Steam", "Free", "Co-op", "PvP", "Horror", "Survival", "Shooter", "Extraction", "Roguelike", "Sim", "RPG", "Open world", "Strategy", "Puzzle", "Social deduction", "Building", "Story", "Casual", "VR"];
-const DEL = { __del: true };
+const PLAYED = new Set(["owned", "barely", "some", "lots", "playing"]);
 const AVC = ["#4c8dff", "#a78bfa", "#34c38f", "#f97316", "#ec4899", "#14b8a6", "#eab308", "#ef5350", "#6366f1", "#84cc16"];
 const PAGE = 120;
-
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const cleanName = s => String(s || "").replace(/[™®©]/g, "").replace(/\s+/g, " ").trim().slice(0, 90);
 const slug = s => cleanName(s).toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "x";
 const $ = id => document.getElementById(id);
 const clone = o => o == null ? o : JSON.parse(JSON.stringify(o));
+const rid = n => Array.from({ length: n }, () => "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 36)]).join("");
 const newCode = () => Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
 const hash = s => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 const initials = n => String(n || "?").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "?";
-const avatar = (key, name) => `<span class="av" style="background:${AVC[hash(key) % AVC.length]}">${esc(initials(name))}</span>`;
-let toastT; const toast = m => { const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2400); };
+const avatar = (key, name, cls = "") => `<span class="av ${cls}" style="background:${AVC[hash(key) % AVC.length]}" title="${esc(name)}">${esc(initials(name))}</span>`;
+const fmtHrs = h => !h ? "" : h < 1 ? `${Math.round(h * 60)} min` : `${h >= 100 ? Math.round(h) : h} hrs`;
+const steamIdFrom = s => { const m = String(s || "").match(/app\/(\d+)/); return m ? m[1] : (/^\d+$/.test(String(s || "").trim()) ? String(s).trim() : ""); };
+const statusOpts = cur => STATUS.map(([v, l]) => `<option value="${v}" ${cur === v ? "selected" : ""}>${l}</option>`).join("");
+const modeOpts = cur => MODES.map(([v, l]) => `<option value="${v}" ${cur === v ? "selected" : ""}>${v ? l : "How you play it"}</option>`).join("");
+let toastT;
+function toast(m, undo) {
+  const t = $("toast"); t.innerHTML = `<span>${esc(m)}</span>${undo ? `<button id="undoBtn">Undo</button>` : ""}`; t.classList.add("on");
+  if (undo) $("undoBtn").onclick = () => { t.classList.remove("on"); undo(); };
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), undo ? 5000 : 2400);
+}
+const isGuest = k => String(k).startsWith("g_");
 
 // ================= backends =================
 const cfgOk = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
+
 function fireApi() {
   firebase.initializeApp(firebaseConfig);
   const auth = firebase.auth(), db = firebase.firestore(), FV = firebase.firestore.FieldValue;
   const fix = p => { const o = {}; for (const [k, v] of Object.entries(p)) o[k] = v && v.__del ? FV.delete() : v; return o; };
   const col = (q, cb) => q.onSnapshot(s => { const o = {}; s.forEach(d => o[d.id] = d.data()); cb(o); }, e => { console.warn(e); cb({}); });
   const one = (r, cb) => r.onSnapshot(d => cb(d.exists ? d.data() : null), e => { console.warn(e); cb(null); });
+  const libRef = k => isGuest(k) ? db.collection("guests").doc(k).collection("library") : db.collection("users").doc(k).collection("library");
   const G = gid => db.collection("groups").doc(gid);
   return {
     onAuth: cb => auth.onAuthStateChanged(u => cb(u ? { uid: u.uid, name: u.displayName || "Player" } : null)),
-    signIn: () => { const pr = new firebase.auth.GoogleAuthProvider(); pr.setCustomParameters({ prompt: "select_account" }); return auth.signInWithPopup(pr).catch(e => { if (/popup-blocked|operation-not-supported|popup-closed-by-user/.test(e.code || "") && e.code !== "auth/popup-closed-by-user") return auth.signInWithRedirect(pr); if (e.code === "auth/popup-closed-by-user") return; throw e; }); },
+    signIn: () => { const pr = new firebase.auth.GoogleAuthProvider(); pr.setCustomParameters({ prompt: "select_account" }); return auth.signInWithPopup(pr).catch(e => { if (e.code === "auth/popup-closed-by-user" || e.code === "auth/cancelled-popup-request") return; if (/popup-blocked|operation-not-supported/.test(e.code || "")) return auth.signInWithRedirect(pr); throw e; }); },
     signOut: () => auth.signOut(),
-    listenGroups: (uid, cb) => col(db.collection("groups").where("members", "array-contains", uid), cb),
-    listenGroup: (gid, cb) => one(G(gid), cb),
-    listenGames: (gid, cb) => col(G(gid).collection("games"), cb),
-    listenUser: (uid, cb) => one(db.collection("users").doc(uid), cb),
-    listenLib: (uid, cb) => col(db.collection("users").doc(uid).collection("library"), cb),
-    listenFriends: (uid, cb) => col(db.collection("friendships").where("users", "array-contains", uid), cb),
-    searchCatalog: async q => { const s = await db.collection("catalog").where("lname", ">=", q).where("lname", "<", q + "\uf8ff").limit(8).get(); return s.docs.map(d => d.data()); },
-    putCatalog: (k, d) => db.collection("catalog").doc(k).set(d, { merge: true }).catch(e => console.warn("catalog", e)),
-    getCode: async c => { const d = await db.collection("codes").doc(c).get(); return d.exists ? d.data() : null; },
+    listenUser: (u, cb) => one(db.collection("users").doc(u), cb),
     getUser: async u => { const d = await db.collection("users").doc(u).get(); return d.exists ? d.data() : null; },
     saveUser: (u, d) => db.collection("users").doc(u).set(d, { merge: true }),
-    setCode: (c, d) => db.collection("codes").doc(c).set(d),
-    setLib: (u, k, d) => db.collection("users").doc(u).collection("library").doc(k).set(d, { merge: true }),
+    listenLib: (k, cb) => col(libRef(k), cb),
+    setLib: (k, g, d) => libRef(k).doc(g).set(d, { merge: true }),
+    delLib: (k, g) => libRef(k).doc(g).delete(),
+    listenMyGuests: (u, cb) => col(db.collection("guests").where("owner", "==", u), cb),
+    listenLinked: (u, cb) => col(db.collection("guests").where("linkTo", "==", u), cb),
+    listenGuest: (id, cb) => one(db.collection("guests").doc(id), cb),
+    setGuest: (id, d) => db.collection("guests").doc(id).set(d, { merge: true }),
+    updateGuest: (id, p) => db.collection("guests").doc(id).update(fix(p)),
+    delGuest: async id => { const s = await libRef(id).get(); let b = db.batch(), n = 0; for (const d of s.docs) { b.delete(d.ref); if (++n % 400 === 0) { await b.commit(); b = db.batch(); } } await b.commit(); await db.collection("guests").doc(id).delete(); },
+    listenGroups: (u, cb) => col(db.collection("groups").where("members", "array-contains", u), cb),
     createGroup: async d => (await db.collection("groups").add(d)).id,
     updateGroup: (gid, p) => G(gid).update(fix(p)),
     delGroup: async gid => { const s = await G(gid).collection("games").get(); let b = db.batch(), n = 0; for (const d of s.docs) { b.delete(d.ref); if (++n % 400 === 0) { await b.commit(); b = db.batch(); } } await b.commit(); await G(gid).delete(); },
-    setGame: (gid, k, d) => G(gid).collection("games").doc(k).set(d, { merge: true }),
-    updateGame: (gid, k, p) => G(gid).collection("games").doc(k).update(fix(p)),
-    delGame: (gid, k) => G(gid).collection("games").doc(k).delete(),
+    listenGroupGames: (gid, cb) => col(G(gid).collection("games"), cb),
+    setGroupGame: (gid, k, d) => G(gid).collection("games").doc(k).set(d, { merge: true }),
+    delGroupGame: (gid, k) => G(gid).collection("games").doc(k).delete(),
+    listenFriends: (u, cb) => col(db.collection("friendships").where("users", "array-contains", u), cb),
+    getCode: async c => { const d = await db.collection("codes").doc(c).get(); return d.exists ? d.data() : null; },
+    setCode: (c, d) => db.collection("codes").doc(c).set(d),
     setFriend: (id, d) => db.collection("friendships").doc(id).set(d),
     updateFriend: (id, p) => db.collection("friendships").doc(id).update(fix(p)),
     delFriend: id => db.collection("friendships").doc(id).delete(),
+    searchCatalog: async q => { const s = await db.collection("catalog").where("lname", ">=", q).where("lname", "<", q + "").limit(8).get(); return s.docs.map(d => d.data()); },
+    putCatalog: (k, d) => db.collection("catalog").doc(k).set(d, { merge: true }).catch(e => console.warn("catalog", e)),
     batch: async ops => {
       for (let i = 0; i < ops.length; i += 400) {
         const b = db.batch();
         for (const o of ops.slice(i, i + 400)) {
-          if (o.t === "game") b.set(G(o.gid).collection("games").doc(o.k), o.d);
-          else if (o.t === "lib") b.set(db.collection("users").doc(o.u).collection("library").doc(o.k), o.d, { merge: true });
+          if (o.t === "lib") b.set(libRef(o.k).doc(o.g), o.d, { merge: true });
+          else if (o.t === "dellib") b.delete(libRef(o.k).doc(o.g));
+          else if (o.t === "ggame") b.set(G(o.gid).collection("games").doc(o.k), o.d, { merge: true });
           else if (o.t === "group") b.update(G(o.gid), fix(o.p));
+          else if (o.t === "guest") b.update(db.collection("guests").doc(o.id), fix(o.p));
         }
         await b.commit();
       }
@@ -408,60 +338,65 @@ function fireApi() {
 }
 
 function fakeApi() {
-  const KEY = "gmb_demo_v3";
+  const KEY = "gmb_demo_v5";
   let D; try { D = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-  D = D || { users: {}, codes: {}, friendships: {}, groups: {}, games: {}, libs: {}, me: null };
-  const L = new Set();
-  let queued = false;
+  D = D || { users: {}, codes: {}, friendships: {}, groups: {}, ggames: {}, libs: {}, guests: {}, catalog: {}, me: null };
+  const L = new Set(); let queued = false;
   const commit = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} if (queued) return; queued = true; setTimeout(() => { queued = false; L.forEach(l => l()); }, 0); };
   const on = run => { L.add(run); setTimeout(run, 0); return () => L.delete(run); };
-  const patch = (o, p) => { for (const [k, v] of Object.entries(p)) { const ks = k.split("."); let t = o; ks.slice(0, -1).forEach(x => t = (t[x] ||= {})); const last = ks[ks.length - 1]; if (v && v.__del) delete t[last]; else t[last] = clone(v); } };
-  const deep = (t, src) => { for (const [k, v] of Object.entries(src)) { if (v && typeof v === "object" && !Array.isArray(v)) t[k] = deep(t[k] && typeof t[k] === "object" ? t[k] : {}, v); else t[k] = v; } return t; };
+  const setp = (o, p) => { for (const [k, v] of Object.entries(p)) { const ks = k.split("."); let t = o; ks.slice(0, -1).forEach(x => t = (t[x] ||= {})); const last = ks[ks.length - 1]; if (v && v.__del) delete t[last]; else t[last] = clone(v); } };
+  const deep = (t, s) => { for (const [k, v] of Object.entries(s)) { if (v && typeof v === "object" && !Array.isArray(v)) t[k] = deep(t[k] && typeof t[k] === "object" ? t[k] : {}, v); else t[k] = clone(v); } return t; };
+  const pick = (obj, f) => Object.fromEntries(Object.entries(obj).filter(([k, v]) => f(v, k)).map(([k, v]) => [k, clone(v)]));
   const authCbs = [];
-  const api = {
+  return {
     fake: true,
     onAuth: cb => { authCbs.push(cb); setTimeout(() => cb(D.me ? { uid: D.me, name: D.users[D.me]?.name || "Player" } : null), 0); },
-    signIn: async name => { const uid = "u" + Math.random().toString(36).slice(2, 10); D.me = uid; commit(); authCbs.forEach(c => c({ uid, name: name || "Player" })); },
+    signIn: async name => { const uid = "u" + rid(9); D.me = uid; commit(); authCbs.forEach(c => c({ uid, name: name || "Player" })); },
     switchTo: uid => { D.me = uid; commit(); location.reload(); },
     allUsers: () => D.users,
     signOut: async () => { D.me = null; commit(); location.reload(); },
-    listenGroups: (uid, cb) => on(() => cb(Object.fromEntries(Object.entries(D.groups).filter(([, g]) => g.members.includes(uid)).map(([k, g]) => [k, clone(g)])))),
-    listenGroup: (gid, cb) => on(() => cb(D.groups[gid] && D.groups[gid].members.includes(D.me) ? clone(D.groups[gid]) : null)),
-    listenGames: (gid, cb) => on(() => cb(clone(D.games[gid] || {}))),
-    listenUser: (uid, cb) => on(() => cb(clone(D.users[uid] || null))),
-    listenLib: (uid, cb) => on(() => cb(clone(D.libs[uid] || {}))),
-    listenFriends: (uid, cb) => on(() => cb(Object.fromEntries(Object.entries(D.friendships).filter(([, f]) => f.users.includes(uid)).map(([k, f]) => [k, clone(f)])))),
-    searchCatalog: async q => Object.values(D.catalog || {}).filter(c => c.lname.startsWith(q)).slice(0, 8).map(clone),
-    putCatalog: async (k, d) => { D.catalog ||= {}; D.catalog[k] = Object.assign(D.catalog[k] || {}, clone(d)); commit(); },
-    getCode: async c => clone(D.codes[c] || null),
+    listenUser: (u, cb) => on(() => cb(clone(D.users[u] || null))),
     getUser: async u => clone(D.users[u] || null),
-    saveUser: async (u, d) => { D.users[u] = Object.assign(D.users[u] || {}, clone(d)); commit(); },
+    saveUser: async (u, d) => { D.users[u] = deep(D.users[u] || {}, d); commit(); },
+    listenLib: (k, cb) => on(() => cb(clone(D.libs[k] || {}))),
+    setLib: async (k, g, d) => { (D.libs[k] ||= {})[g] = deep(D.libs[k][g] || {}, d); commit(); },
+    delLib: async (k, g) => { delete (D.libs[k] || {})[g]; commit(); },
+    listenMyGuests: (u, cb) => on(() => cb(pick(D.guests, g => g.owner === u))),
+    listenLinked: (u, cb) => on(() => cb(pick(D.guests, g => g.linkTo === u))),
+    listenGuest: (id, cb) => on(() => cb(clone(D.guests[id] || null))),
+    setGuest: async (id, d) => { D.guests[id] = deep(D.guests[id] || {}, d); commit(); },
+    updateGuest: async (id, p) => { setp(D.guests[id], p); commit(); },
+    delGuest: async id => { delete D.guests[id]; delete D.libs[id]; commit(); },
+    listenGroups: (u, cb) => on(() => cb(pick(D.groups, g => g.members.includes(u)))),
+    createGroup: async d => { const id = "grp" + rid(8); D.groups[id] = clone(d); commit(); return id; },
+    updateGroup: async (gid, p) => { setp(D.groups[gid], p); commit(); },
+    delGroup: async gid => { delete D.groups[gid]; delete D.ggames[gid]; commit(); },
+    listenGroupGames: (gid, cb) => on(() => cb(clone(D.ggames[gid] || {}))),
+    setGroupGame: async (gid, k, d) => { const t = (D.ggames[gid] ||= {}); t[k] = deep(t[k] || {}, d); commit(); },
+    delGroupGame: async (gid, k) => { delete (D.ggames[gid] || {})[k]; commit(); },
+    listenFriends: (u, cb) => on(() => cb(pick(D.friendships, f => f.users.includes(u)))),
+    getCode: async c => clone(D.codes[c] || null),
     setCode: async (c, d) => { D.codes[c] = clone(d); commit(); },
-    setLib: async (u, k, d) => { (D.libs[u] ||= {})[k] = Object.assign(D.libs[u][k] || {}, clone(d)); commit(); },
-    createGroup: async d => { const id = "g" + Math.random().toString(36).slice(2, 10); D.groups[id] = clone(d); commit(); return id; },
-    updateGroup: async (gid, p) => { patch(D.groups[gid], p); commit(); },
-    delGroup: async gid => { delete D.groups[gid]; delete D.games[gid]; commit(); },
-    setGame: async (gid, k, d) => { const t = (D.games[gid] ||= {}); t[k] = deep(t[k] || {}, clone(d)); commit(); },
-    updateGame: async (gid, k, p) => { patch(D.games[gid][k], p); commit(); },
-    delGame: async (gid, k) => { delete (D.games[gid] || {})[k]; commit(); },
     setFriend: async (id, d) => { D.friendships[id] = clone(d); commit(); },
-    updateFriend: async (id, p) => { patch(D.friendships[id], p); commit(); },
+    updateFriend: async (id, p) => { setp(D.friendships[id], p); commit(); },
     delFriend: async id => { delete D.friendships[id]; commit(); },
+    searchCatalog: async q => Object.values(D.catalog).filter(c => c.lname.startsWith(q)).slice(0, 8).map(clone),
+    putCatalog: async (k, d) => { D.catalog[k] = Object.assign(D.catalog[k] || {}, clone(d)); commit(); },
     batch: async ops => {
       for (const o of ops) {
-        if (o.t === "game") (D.games[o.gid] ||= {})[o.k] = clone(o.d);
-        else if (o.t === "lib") (D.libs[o.u] ||= {})[o.k] = Object.assign(D.libs[o.u][o.k] || {}, clone(o.d));
-        else if (o.t === "group") patch(D.groups[o.gid], o.p);
+        if (o.t === "lib") (D.libs[o.k] ||= {})[o.g] = deep(D.libs[o.k][o.g] || {}, o.d);
+        else if (o.t === "dellib") delete (D.libs[o.k] || {})[o.g];
+        else if (o.t === "ggame") { const t = (D.ggames[o.gid] ||= {}); t[o.k] = deep(t[o.k] || {}, o.d); }
+        else if (o.t === "group") setp(D.groups[o.gid], o.p);
+        else if (o.t === "guest") setp(D.guests[o.id], o.p);
       }
       commit();
     }
   };
-  return api;
 }
-
 const useDemo = /[?&]demo\b/.test(location.search);
 const api = useDemo ? fakeApi() : cfgOk ? fireApi() : null;
-
+const DEL = { __del: true };
 
 // ================= Steam =================
 const steam = {
@@ -471,21 +406,24 @@ const steam = {
   async search(q) {
     if (!this.ok || q.length < 2) return [];
     const key = "s:" + q.toLowerCase(); if (this.cache.has(key)) return this.cache.get(key);
-    try {
-      const r = await fetch(`${this.base}/search?q=${encodeURIComponent(q)}`); if (!r.ok) return [];
+    try { const r = await fetch(`${this.base}/search?q=${encodeURIComponent(q)}`); if (!r.ok) return [];
       const j = await r.json(); const out = (j.items || []).map(i => ({ appid: String(i.id), name: cleanName(i.name), img: i.img || "" }));
-      this.cache.set(key, out); return out;
-    } catch (e) { console.warn("steam search", e); return []; }
+      this.cache.set(key, out); return out; } catch (e) { console.warn("steam search", e); return []; }
   },
   async details(id) {
     if (!this.ok || !id) return null;
     const key = "a:" + id; if (this.cache.has(key)) return this.cache.get(key);
-    try { const r = await fetch(`${this.base}/app?id=${encodeURIComponent(id)}`); if (!r.ok) return null; const d = await r.json(); if (d.error) return null; this.cache.set(key, d); return d; }
-    catch (e) { console.warn("steam details", e); return null; }
+    try { const r = await fetch(`${this.base}/app?id=${encodeURIComponent(id)}`); if (!r.ok) return null; const d = await r.json(); if (d.error) return null; this.cache.set(key, d); return d; } catch (e) { return null; }
+  },
+  async owned(user) {
+    const r = await fetch(`${this.base}/owned?user=${encodeURIComponent(user)}`);
+    let j = {}; try { j = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error(j.error === "no_key" ? "no_key" : j.error === "not_found" ? "not_found" : "failed");
+    return j;
   }
 };
 const TAGMAP = { "Simulation": "Sim", "Free To Play": "Free", "Free to Play": "Free", "Massively Multiplayer": "MMO", "Racing": "Racing", "Sports": "Sports", "Action": "Action", "Adventure": "Adventure", "Indie": "Indie", "RPG": "RPG", "Strategy": "Strategy", "Casual": "Casual" };
-function steamTags(d) {
+function steamMeta(d) {
   const t = new Set(), c = d.categories || [];
   if (c.some(x => /co-op/i.test(x))) t.add("Co-op");
   if (c.some(x => /pvp/i.test(x))) t.add("PvP");
@@ -494,265 +432,545 @@ function steamTags(d) {
   if (c.some(x => /vr (only|supported)/i.test(x))) t.add("VR");
   (d.genres || []).forEach(g => { if (TAGMAP[g]) t.add(TAGMAP[g]); });
   if (d.free) t.add("Free");
-  return [...t];
-}
-function steamMeta(d) {
   const v = d.video || {};
-  return { tags: steamTags(d), video: v.mp4 || v.webm || "", videoHls: v.hls || "", poster: v.poster || "", desc: String(d.desc || "").replace(/<[^>]+>/g, "").slice(0, 400), enriched: true };
+  return { tags: [...t], video: v.mp4 || v.webm || "", poster: v.poster || "", desc: String(d.desc || "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&amp;/g, "&").slice(0, 400), enriched: true };
 }
-async function catalogFor(name, appid, meta) {
-  const k = slug(name);
-  await api.putCatalog(k, Object.assign({ name, lname: name.toLowerCase(), appid: appid || "", updated: Date.now() }, meta ? { tags: meta.tags, video: meta.video, poster: meta.poster, desc: meta.desc } : {}));
+const capsule = appid => appid ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${encodeURIComponent(appid)}/capsule_sm_120.jpg` : "";
+const header = appid => appid ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${encodeURIComponent(appid)}/header.jpg` : "";
+function catalogFor(name, appid, meta) {
+  return api.putCatalog(slug(name), Object.assign({ name, lname: name.toLowerCase(), appid: appid || "", updated: Date.now() }, meta ? { tags: meta.tags, video: meta.video, poster: meta.poster, desc: meta.desc } : {}));
 }
 
-// Search box with suggestions: your games, games known on the site, and Steam.
-function attachSearch(input, list, onPick) {
-  let items = [], sel = -1, t = 0, seq = 0;
-  const thumb = it => it.img || (it.appid ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${encodeURIComponent(it.appid)}/capsule_sm_120.jpg` : "");
+// ================= state =================
+const S = {
+  uid: null, profile: null, users: {}, friends: {}, myGuests: {}, guests: {}, groups: {}, ggames: {}, libs: {},
+  meta: {}, view: "play", play: null, openGroup: null, gamesWho: null
+};
+const ui = { tonight: null, tags: new Set(), hideDis: true, allOwn: false, state: "", q: "", sort: "best", limit: PAGE,
+  gFilter: "", gq: "", gSort: "name", select: false, picked: new Set(), localSL: [] };
+const subs = {};
+const sub = (key, fn) => { if (!subs[key]) subs[key] = fn(); };
+
+// ---- people helpers ----
+const resolve = k => isGuest(k) && S.guests[k]?.claimedBy ? S.guests[k].claimedBy : k;
+const nameOf = k => isGuest(k) ? (S.guests[k]?.name || "…") : (S.users[k]?.name || (k === S.uid ? S.profile?.name : "") || "Player");
+const canEditPerson = k => k === S.uid || (isGuest(k) && S.guests[k]?.owner === S.uid && !S.guests[k]?.claimedBy);
+const friendList = () => Object.entries(S.friends).filter(([, f]) => f.status === "accepted").map(([id, f]) => { const o = f.users.find(u => u !== S.uid); return { id, uid: o, name: S.users[o]?.name || f.names?.[o] || "Friend" }; }).sort((a, b) => a.name.localeCompare(b.name));
+const myGuestList = () => Object.entries(S.myGuests).filter(([, g]) => !g.claimedBy).map(([id, g]) => ({ id, name: g.name, linkTo: g.linkTo })).sort((a, b) => a.name.localeCompare(b.name));
+const groupPeople = g => { const out = []; for (const k of [...(g.members || []), ...(g.guests || [])]) { const r = resolve(k); if (!out.includes(r)) out.push(r); } return out.sort((a, b) => a === S.uid ? -1 : b === S.uid ? 1 : nameOf(a).localeCompare(nameOf(b))); };
+const lib = k => S.libs[resolve(k)] || {};
+const entry = (k, g) => lib(k)[g];
+const pOf = (k, g) => Object.assign({ s: "", m: "", w: [], want: false, own: false, hrs: 0 }, entry(k, g));
+const owns = (k, g) => { const e = entry(k, g); return !!e && (e.own || PLAYED.has(e.s)); };
+const inLib = (k, g) => !!entry(k, g);
+
+// ---- game metadata (merged from every library and group list we can see) ----
+function buildMeta() {
+  const M = {};
+  const take = (k, d) => {
+    if (!d || !d.name) return;
+    const m = M[k] ||= { id: k, name: d.name, appid: "", tags: [], video: "", poster: "", desc: "", trailer: "", enriched: false, added: 0 };
+    if (!m.appid && d.appid) m.appid = d.appid;
+    if (!m.video && d.video) { m.video = d.video; m.poster = d.poster || ""; }
+    if (!m.desc && d.desc) m.desc = d.desc;
+    if (!m.trailer && d.trailer) m.trailer = d.trailer;
+    if (d.enriched) m.enriched = true;
+    (d.tags || []).forEach(t => { if (!m.tags.includes(t)) m.tags.push(t); });
+    m.added = Math.max(m.added, d.updated || d.added || 0);
+  };
+  Object.values(S.libs).forEach(l => Object.entries(l || {}).forEach(([k, d]) => take(k, d)));
+  Object.values(S.ggames).forEach(gg => Object.entries(gg || {}).forEach(([k, d]) => take(k, d)));
+  S.meta = M;
+}
+const coverUrl = g => g.cover || header(g.appid);
+const coverHtml = g => { const u = coverUrl(g); return `<div class="cv"><i>${esc(g.name)}</i>${u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</div>`; };
+const ytId = u => { const m = String(u || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : ""; };
+
+let rq = 0; const render = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; draw(); }); };
+
+// ================= subscriptions =================
+function watchUser(u) { sub("u:" + u, () => api.listenUser(u, d => { if (d) S.users[u] = d; if (u === S.uid && d) S.profile = d; render(); })); }
+function watchLib(k) { sub("l:" + k, () => api.listenLib(k, d => { S.libs[k] = d; render(); })); }
+function watchGuest(id) { sub("g:" + id, () => api.listenGuest(id, d => { if (d) { S.guests[id] = d; if (d.claimedBy) { watchUser(d.claimedBy); watchLib(d.claimedBy); } else watchLib(id); } render(); })); }
+function watchGroupGames(gid) { sub("gg:" + gid, () => api.listenGroupGames(gid, d => { S.ggames[gid] = d; render(); })); }
+
+// ================= routing =================
+function setView(v) {
+  const [base, arg] = String(v || "").split("-");
+  if (!["play", "games", "groups", "people"].includes(base)) { location.hash = "play"; return; }
+  S.view = base;
+  if (base === "groups") S.openGroup = arg && S.groups[arg] ? arg : (arg ? arg : null);
+  render(); window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", () => setView(location.hash.slice(1)));
+
+// ================= main draw =================
+function draw() {
+  if (!S.uid) return;
+  if (typingInSearch()) { heldRender = true; buildMeta(); return; }
+  buildMeta();
+  $("meName").textContent = S.profile?.name || "";
+  $("meAv").innerHTML = avatar(S.uid, S.profile?.name);
+  const pend = Object.values(S.friends).filter(f => f.status === "pending" && f.from !== S.uid).length;
+  $("reqCnt").textContent = pend; $("reqCnt").classList.toggle("hidden", !pend);
+  document.querySelectorAll("nav.tabs a").forEach(a => a.classList.toggle("on", a.dataset.v === S.view));
+  ["Play", "Games", "Groups", "People"].forEach(n => $("v" + n).classList.toggle("hidden", S.view !== n.toLowerCase()));
+  $("playBar")?.remove();
+  if (S.view === "play") drawPlay();
+  if (S.view === "games") drawGames();
+  if (S.view === "groups") drawGroups();
+  if (S.view === "people") drawPeople();
+  if ($("dlg").open && openCtx) refreshGame();
+}
+
+// keep focus/caret in text inputs across re-renders
+function keepInputs(fn) {
+  const a = document.activeElement, id = a && a.id, s = a && a.selectionStart, e = a && a.selectionEnd;
+  const vals = {}; document.querySelectorAll(".page input[type=text][id]").forEach(i => { if (i.value) vals[i.id] = i.value; });
+  fn();
+  for (const [k, v] of Object.entries(vals)) { const el = $(k); if (el && !el.value) el.value = v; }
+  if (id && $(id) && $(id) !== a) { const el = $(id); el.focus(); try { el.setSelectionRange(s, e); } catch (x) {} }
+}
+// While someone is typing in a search box, hold page redraws until they leave it.
+let heldRender = false;
+const typingInSearch = () => { const a = document.activeElement; return !!(a && a.closest && a.closest(".page .combo") && a.value.trim()); };
+document.addEventListener("focusout", () => { if (heldRender) setTimeout(() => { if (!typingInSearch()) { heldRender = false; render(); } }, 150); });
+
+// ================= SEARCH COMPONENT =================
+// Shows matching games with thumbnails. Clicking a row adds the game; "Details" previews it first.
+const searchIcon = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`;
+function attachSearch(input, list, opts) {
+  let items = [], sel = -1, t = 0, seq = 0, loading = false;
   const draw = () => {
-    if (!items.length) { list.classList.add("hidden"); return; }
-    list.innerHTML = items.map((it, i) => `<button type="button" class="sug ${i === sel ? "on" : ""}" data-i="${i}">${thumb(it) ? `<img src="${esc(thumb(it))}" alt="" onerror="this.style.visibility='hidden'">` : `<span class="noimg"></span>`}<span class="grow">${esc(it.name)}</span><small>${it.src === "steam" ? "Steam" : it.src === "mine" ? "In my games" : it.src === "custom" ? "Add as typed" : "On the site"}</small></button>`).join("");
+    if (!input.value.trim() || document.activeElement !== input && !list.matches(":hover")) { list.classList.add("hidden"); return; }
+    const has = opts.has || (() => false);
+    list.innerHTML = (items.length ? items.map((it, i) => {
+      const img = it.img || capsule(it.appid), already = has(slug(it.name));
+      return `<div class="sug ${i === sel ? "on" : ""}" data-i="${i}">${img ? `<img src="${esc(img)}" alt="" onerror="this.style.visibility='hidden'">` : `<span class="noimg"></span>`}
+        <span class="nm">${esc(it.name)}<small>${it.src === "custom" ? "Not on Steam? Add it with this name" : already ? opts.hasLabel || "Already added" : it.appid ? "Steam" : "Added by someone on the site"}</small></span>
+        ${it.appid ? `<button class="btn sm ghost" data-det="${i}">Details</button>` : ""}
+        <button class="btn sm ${already ? "" : "pri"}" data-add="${i}">${already ? "Open" : opts.addLabel || "Add"}</button></div>`;
+    }).join("") : "") + (loading ? `<div class="sugnote">Searching Steam…</div>` : !items.length ? `<div class="sugnote">No matches.</div>` : "") + (!steam.ok ? `<div class="sugnote">Steam search isn't set up yet, so only games already on the site show here.</div>` : "");
     list.classList.remove("hidden");
   };
   const run = async () => {
     const q = cleanName(input.value), my = ++seq;
-    if (q.length < 2) { items = []; draw(); return; }
+    if (q.length < 2) { items = []; loading = false; draw(); return; }
     const lq = q.toLowerCase(), seen = new Set(), out = [];
-    const add = (it, src) => { const k = slug(it.name); if (!k || seen.has(k)) return; seen.add(k); out.push(Object.assign({}, it, { src })); };
-    Object.values(S.libs[S.uid] || {}).filter(l => l.s && String(l.name).toLowerCase().includes(lq)).slice(0, 3).forEach(l => add({ name: l.name, appid: l.appid || "" }, "mine"));
-    if (steam.ok) list.innerHTML = list.innerHTML || "";
-    const [cat, st] = await Promise.all([api.searchCatalog(lq).catch(() => []), steam.search(q)]);
+    const add = (it, src) => { const k = slug(it.name); if (seen.has(k)) return; seen.add(k); out.push(Object.assign({}, it, { src })); };
+    Object.values(S.meta).filter(m => m.name.toLowerCase().includes(lq)).slice(0, 4).forEach(m => add({ name: m.name, appid: m.appid }, "known"));
+    items = out.slice(); loading = steam.ok; draw();
+    const [st, cat] = await Promise.all([steam.search(q), api.searchCatalog(lq).catch(() => [])]);
     if (my !== seq) return;
-    st.forEach(i => add(i, "steam"));
-    cat.forEach(c => add({ name: c.name, appid: c.appid || "" }, "site"));
-    if (!seen.has(slug(q))) out.push({ name: q, appid: steamId(input.value), src: "custom" });
-    items = out.slice(0, 10); sel = items.length ? 0 : -1; draw();
+    st.forEach(i => add(i, "steam")); cat.forEach(c => add({ name: c.name, appid: c.appid || "" }, "site"));
+    if (!seen.has(slug(q))) out.push({ name: q, appid: "", src: "custom" });
+    items = out.slice(0, 12); sel = items.length ? 0 : -1; loading = false; draw();
   };
   input.setAttribute("autocomplete", "off");
   input.addEventListener("input", () => {
     const v = input.value.trim();
-    if (/store\.steampowered\.com\/app\/\d+/.test(v)) { const id = steamId(v), m = v.match(/app\/\d+\/([^\/?#\s]+)/); items = [{ name: m ? cleanName(decodeURIComponent(m[1]).replace(/_/g, " ")) : "Steam app " + id, appid: id, src: "steam" }]; sel = 0; draw(); return; }
-    clearTimeout(t); t = setTimeout(run, 220);
+    if (/store\.steampowered\.com\/app\/\d+/.test(v)) { const id = steamIdFrom(v), m = v.match(/app\/\d+\/([^\/?#\s]+)/); items = [{ name: m ? cleanName(decodeURIComponent(m[1]).replace(/_/g, " ")) : "Steam app " + id, appid: id, src: "steam" }]; sel = 0; draw(); return; }
+    clearTimeout(t); t = setTimeout(run, 200); if (v.length >= 2) { loading = steam.ok; draw(); }
   });
+  input.addEventListener("focus", draw);
   input.addEventListener("keydown", e => {
     if (e.key === "ArrowDown" && items.length) { e.preventDefault(); sel = (sel + 1) % items.length; draw(); }
     else if (e.key === "ArrowUp" && items.length) { e.preventDefault(); sel = (sel - 1 + items.length) % items.length; draw(); }
-    else if (e.key === "Enter") { e.preventDefault(); if (items[sel]) pick(items[sel]); else if (cleanName(input.value)) pick({ name: cleanName(input.value), appid: "" }); }
-    else if (e.key === "Escape") { items = []; draw(); }
+    else if (e.key === "Enter") { e.preventDefault(); if (items[sel]) choose(items[sel]); }
+    else if (e.key === "Escape") { input.value = ""; items = []; draw(); }
   });
-  list.addEventListener("mousedown", e => { const b = e.target.closest("[data-i]"); if (b) { e.preventDefault(); pick(items[+b.dataset.i]); } });
-  input.addEventListener("blur", () => setTimeout(() => { items = []; draw(); }, 150));
-  const pick = it => { items = []; draw(); input.value = ""; onPick({ name: cleanName(it.name), appid: it.appid || "" }); };
+  list.addEventListener("mousedown", e => e.preventDefault());
+  list.addEventListener("click", e => {
+    const d = e.target.closest("[data-det]"); if (d) { const it = items[+d.dataset.det]; preview(it, () => choose(it)); return; }
+    const a = e.target.closest("[data-add],[data-i]"); if (a) choose(items[+(a.dataset.add ?? a.dataset.i)]);
+  });
+  input.addEventListener("blur", () => setTimeout(draw, 120));
+  const choose = it => { if (!it) return; const g = { name: cleanName(it.name), appid: it.appid || "" }; if ((opts.has || (() => false))(slug(g.name))) { input.value = ""; draw(); openGame(slug(g.name), opts.ctx ? opts.ctx() : { mode: "me" }); return; } opts.onPick(g); input.value = ""; items = []; draw(); input.focus(); };
 }
-async function addToMine(it, status) {
-  const id = slug(it.name), cur = (S.libs[S.uid] || {})[id], now = Date.now();
-  await api.setLib(S.uid, id, { name: it.name, appid: it.appid || cur?.appid || "", s: status || "owned", m: cur?.m || "", w: cur?.w || [], want: !!cur?.want, updated: now });
-  toast(`Added ${it.name}`);
-  enrichLib(id, it.name, it.appid || cur?.appid);
-  return id;
+async function preview(it, onAdd) {
+  const g = { id: slug(it.name), name: it.name, appid: it.appid, tags: [], video: "", desc: "" };
+  showMedia(g, true);
+  const d = await steam.details(it.appid);
+  if (d) Object.assign(g, steamMeta(d), { name: cleanName(d.name) || g.name });
+  showMedia(g, false, onAdd);
 }
-async function enrichLib(id, name, appid) {
-  if (!appid) { catalogFor(name, ""); return; }
-  const d = await steam.details(appid);
-  const meta = d ? steamMeta(d) : null;
-  if (meta) await api.setLib(S.uid, id, { tags: meta.tags, video: meta.video, poster: meta.poster });
-  catalogFor(name, appid, meta);
+function showMedia(g, loading, onAdd) {
+  openCtx = null;
+  $("dlg").innerHTML = `<div class="dh"><button class="xbtn" data-x aria-label="Close">✕</button>${mediaHtml(g)}</div>
+    <div class="db"><h2>${esc(g.name)}</h2>${loading ? `<p class="muted">Loading details from Steam…</p>` : `${g.desc ? `<p class="muted">${esc(g.desc)}</p>` : ""}${g.tags.length ? `<div class="tags">${g.tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}`}
+    <div class="row">${onAdd ? `<button class="btn pri" id="pvAdd">Add this game</button>` : ""}${g.appid ? `<a class="btn" href="https://store.steampowered.com/app/${esc(g.appid)}" target="_blank" rel="noopener">Steam page ↗</a>` : ""}</div></div>`;
+  if (onAdd && $("pvAdd")) $("pvAdd").onclick = () => { $("dlg").close(); onAdd(); };
+  if (!$("dlg").open) $("dlg").showModal();
+}
+function mediaHtml(g) {
+  const yt = ytId(g.trailer);
+  if (yt) return `<iframe src="https://www.youtube-nocookie.com/embed/${esc(yt)}" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+  if (g.video) return `<video src="${esc(g.video)}" poster="${esc(g.poster || coverUrl(g))}" controls preload="none" playsinline></video>`;
+  return coverHtml(g);
 }
 
-// ================= state =================
-const S = { uid: null, profile: null, groups: {}, gid: null, group: null, games: {}, libs: {}, users: {}, friends: {}, board: {}, view: "board" };
-const ui = { crew: new Set(), hideDis: true, allOwn: false, tags: new Set(), limit: PAGE, mineFilter: "" };
-let unGroup = [], memberSubs = {}, openId = null, openMode = "group", gamesLoaded = false;
+// ================= library actions =================
+async function addGame(who, g, extra) {
+  const k = slug(g.name), cur = entry(who, k);
+  const prevDoc = cur ? clone(cur) : null;
+  await api.setLib(who, k, Object.assign({ name: g.name, appid: g.appid || cur?.appid || "", s: cur?.s || "", updated: Date.now() }, extra || {}));
+  toast(`Added ${g.name}${who !== S.uid ? ` to ${nameOf(who)}'s games` : ""}`, prevDoc ? null : () => api.delLib(who, k));
+  enrich(who, k, g);
+  return k;
+}
+async function enrich(who, k, g) {
+  if (!g.appid) { catalogFor(g.name, ""); return; }
+  const d = await steam.details(g.appid); const meta = d ? steamMeta(d) : null;
+  if (meta && entry(who, k)) await api.setLib(who, k, meta);
+  catalogFor(g.name, g.appid, meta);
+}
+async function setEntry(who, k, patch) {
+  const m = S.meta[k] || { name: k };
+  await api.setLib(who, k, Object.assign({ name: m.name, appid: m.appid || "" }, patch, { updated: Date.now() }));
+}
 
-// ================= helpers =================
-const isPh = k => k.startsWith("ph_");
-const memberKeys = () => {
-  if (!S.group) return [];
-  const phs = (S.group.placeholders || []).map(p => p.key), ho = S.group.handoff || {};
-  const waiting = new Set(phs.map(k => ho[k]).filter(Boolean));
-  return [...S.group.members.filter(u => !waiting.has(u) || u === S.uid), ...phs.filter(k => ho[k] !== S.uid)];
-};
-const nameOf = k => {
-  if (isPh(k)) { const p = (S.group?.placeholders || []).find(x => x.key === k); return p ? p.name : "?"; }
-  return S.users[k]?.name || (k === S.uid ? S.profile?.name : "") || "Player";
-};
-const sortedKeys = () => memberKeys().sort((a, b) => (a === S.uid ? -1 : b === S.uid ? 1 : nameOf(a).localeCompare(nameOf(b))));
-const realKey = k => (S.group?.claimed || {})[k] || k;
-const pOf = (g, k) => {
-  const raw = isPh(k) ? (g.ph || {})[k] : (S.libs[k] || {})[g.id];
-  const p = Object.assign({ s: "", m: "", w: [], want: false }, raw);
-  p.w = (p.w || []).map(realKey);
-  return p;
-};
-const canEdit = k => k === S.uid || isPh(k);
-const coverUrl = g => g.cover || (g.appid ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${encodeURIComponent(g.appid)}/header.jpg` : "");
-const coverHtml = (g, badge) => { const u = coverUrl(g); return `<div class="cv">${badge || ""}<i>${esc(g.name)}</i>${u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</div>`; };
-const ytId = u => { const m = String(u || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : (/^[\w-]{11}$/.test(u || "") ? u : ""); };
-const steamId = s => { const m = String(s || "").match(/app\/(\d+)/); return m ? m[1] : (/^\d+$/.test(String(s || "").trim()) ? String(s).trim() : ""); };
-const allTags = () => { const s = new Set(BASE_TAGS); Object.values(S.board).forEach(g => (g.tags || []).forEach(t => s.add(t))); return [...s]; };
-const friendList = () => Object.entries(S.friends).filter(([, f]) => f.status === "accepted").map(([id, f]) => { const o = f.users.find(u => u !== S.uid); return { id, uid: o, name: S.users[o]?.name || f.names?.[o] || "Friend" }; }).sort((a, b) => a.name.localeCompare(b.name));
-let rq = 0; const render = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; draw(); }); };
-const statusOpts = (cur, withNone = true) => STATUS.filter(([v]) => withNone || v).map(([v, l]) => `<option value="${v}" ${cur === v ? "selected" : ""}>${l}</option>`).join("");
-const modeOpts = cur => MODES.map(([v, l]) => `<option value="${v}" ${cur === v ? "selected" : ""}>${v ? l : "How you play it"}</option>`).join("");
-
-// Board = games the group added + every game any member has a status on (minus ones the group hid)
-function buildBoard() {
-  const out = {}; if (!S.group) return out;
-  const hidden = new Set(S.group.hidden || []);
-  for (const u of S.group.members) for (const [k, l] of Object.entries(S.libs[u] || {})) {
-    if (!l || !l.s || hidden.has(k)) continue;
-    const o = out[k] ||= { id: k, name: l.name || k, appid: "", added: 0, tags: [] };
-    if (!o.appid && l.appid) o.appid = l.appid;
-    if (!o.video && l.video) { o.video = l.video; o.poster = l.poster || ""; }
-    (l.tags || []).forEach(t => { if (!o.tags.includes(t)) o.tags.push(t); });
-    o.added = Math.max(o.added, l.updated || 0);
+// ================= GAME DETAIL =================
+// ctx: {mode:"me"} | {mode:"group", gid} | {mode:"all"} | {mode:"lib", who}
+let openCtx = null, openKey = null;
+const enriching = new Set();
+function ctxPeople(ctx) {
+  if (!ctx) return [S.uid];
+  if (ctx.mode === "group" && S.groups[ctx.gid]) return groupPeople(S.groups[ctx.gid]);
+  if (ctx.mode === "all") return allPeople();
+  if (ctx.mode === "lib") return [ctx.who];
+  return [S.uid];
+}
+const allPeople = () => { const s = [S.uid]; friendList().forEach(f => s.push(f.uid)); myGuestList().forEach(g => s.push(g.id)); Object.values(S.groups).forEach(g => groupPeople(g).forEach(p => s.push(p))); return [...new Set(s)]; };
+function openGame(k, ctx) {
+  openKey = k; openCtx = ctx || { mode: "me" };
+  const g = S.meta[k]; if (!g) return;
+  $("dlg").innerHTML = `<div class="dh"><button class="xbtn" data-x aria-label="Close">✕</button><div id="gMedia">${mediaHtml(g)}</div></div><div class="db" id="gBody"></div>`;
+  refreshGame(true);
+  if (!$("dlg").open) $("dlg").showModal();
+  if (g.appid && !g.enriched && steam.ok && !enriching.has(k)) {
+    enriching.add(k);
+    steam.details(g.appid).then(async d => {
+      if (!d) return; const meta = steamMeta(d);
+      const writes = [];
+      Object.entries(S.libs).forEach(([who, l]) => { if (l && l[k] && canEditPerson(who)) writes.push(api.setLib(who, k, meta)); });
+      Object.entries(S.ggames).forEach(([gid, gg]) => { if (gg && gg[k]) writes.push(api.setGroupGame(gid, k, meta)); });
+      catalogFor(g.name, g.appid, meta);
+      if (!writes.length) Object.assign(S.meta[k], meta);
+      await Promise.all(writes);
+      if (openKey === k && $("dlg").open) { $("gMedia").innerHTML = mediaHtml(S.meta[k]); refreshGame(true); }
+    });
   }
-  for (const [k, g] of Object.entries(S.games)) {
-    const base = out[k] || { tags: [] };
-    out[k] = Object.assign({ id: k }, base, g, { id: k, appid: g.appid || base.appid || "", video: g.video || base.video || "", poster: g.poster || base.poster || "", tags: g.tagsEdited ? (g.tags || []) : [...new Set([...(g.tags || []), ...(base.tags || [])])] });
-  }
-  return out;
 }
-
-async function setP(gameId, k, p) {
-  const g = S.board[gameId] || (S.libs[S.uid] || {})[gameId] || { name: gameId };
-  const obj = { s: p.s || "", m: p.m || "", w: p.w || [], want: !!p.want };
-  if (isPh(k)) await api.setGame(S.gid, gameId, { name: g.name, appid: g.appid || "", ph: { [k]: obj } });
-  else if (k === S.uid) await api.setLib(S.uid, gameId, Object.assign(obj, { name: g.name, appid: g.appid || "", updated: Date.now() }));
-  if (obj.s === "playing" && S.gid) await api.updateGroup(S.gid, { ["lineup." + k]: gameId });
-}
-
-// ================= scoring / filtering =================
-function score(g) {
-  const C = [...ui.crew]; if (!C.length) return 0;
-  const n = C.length, tags = g.tags || []; let sc = 0;
-  for (const c of C) {
-    const p = pOf(g, c);
-    if (OWNS.has(p.s)) sc += 2; if (p.want) sc += 2; if (p.s === "playing" || p.s === "lots") sc += 1; if (p.s === "wish") sc += 1;
-    sc += p.w.filter(x => x !== c && ui.crew.has(x)).length;
-    if ((n === 1 && (p.m === "solo" || p.m === "solojoin")) || (n === 2 && p.m === "duo") || (n >= 3 && n <= 4 && p.m === "crew") || (n >= 4 && p.m === "party")) sc += 1;
+function refreshGame(force) {
+  const k = openKey, g = S.meta[k], box = $("gBody"); if (!g || !box) return;
+  if (!force && box.contains(document.activeElement) && /SELECT|INPUT/.test(document.activeElement.tagName)) return;
+  const ctx = openCtx, me = ctx.mode === "lib" ? ctx.who : S.uid, p = pOf(me, k), mine = inLib(me, k);
+  const others = ctxPeople(ctx).filter(x => x !== me);
+  const grp = ctx.mode === "group" ? S.groups[ctx.gid] : null;
+  const inGroup = grp && (S.ggames[ctx.gid] || {})[k];
+  const slOn = playCtxActive() && slIds().includes(k);
+  box.innerHTML = `
+    <div class="row" style="align-items:flex-start"><h2 class="grow">${esc(g.name)}</h2>${playCtxActive() ? `<button class="btn sm ${slOn ? "pri" : ""}" data-slt="${esc(k)}">${slOn ? "✓ Shortlisted" : "+ Shortlist"}</button>` : ""}</div>
+    ${g.desc ? `<p class="muted">${esc(g.desc)}</p>` : ""}
+    ${g.tags.length ? `<div class="tags">${g.tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
+    <div class="row">${g.appid ? `<a class="btn sm" href="https://store.steampowered.com/app/${esc(g.appid)}" target="_blank" rel="noopener">Steam page ↗</a>` : `<a class="btn sm" href="https://store.steampowered.com/search/?term=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Find on Steam ↗</a>`}
+      <a class="btn sm" href="https://www.youtube.com/results?search_query=${encodeURIComponent(g.name + " trailer")}" target="_blank" rel="noopener">YouTube trailers ↗</a></div>
+    <div class="you">
+      <div class="row"><b class="grow">${me === S.uid ? "You" : esc(nameOf(me))}</b>${p.hrs ? `<span class="small muted">${fmtHrs(p.hrs)} on Steam</span>` : ""}
+        ${mine ? `<button class="btn sm ghost danger" id="gRm">Remove from ${me === S.uid ? "my" : "their"} games</button>` : ""}</div>
+      ${mine ? `<div class="row"><select id="gS" aria-label="Status">${statusOpts(p.s)}</select><select id="gM" aria-label="How you play it">${modeOpts(p.m)}</select><button class="want ${p.want ? "on" : ""}" id="gW" title="Want to play this">★</button></div>
+        <label class="row small" style="gap:8px"><input type="checkbox" id="gO" ${p.own || PLAYED.has(p.s) ? "checked" : ""} ${PLAYED.has(p.s) ? "disabled" : ""}> Owns it</label>`
+        : `<div class="row"><span class="muted small grow">Not in ${me === S.uid ? "your" : "their"} games.</span><button class="btn pri sm" id="gAdd">Add to ${me === S.uid ? "my" : "their"} games</button></div>`}
+    </div>
+    ${others.length ? `<div class="list"><h3>${ctx.mode === "group" ? esc(grp.name) : "Others"}</h3>${others.map(o => personRow(o, k)).join("")}</div>` : ""}
+    ${grp ? `<div class="row small muted">${inGroup ? `In this group's game list. <button class="btn sm ghost" id="gGrpRm">Remove from group</button>` : grp.allGames ? `Shows here because someone in the group has it.` : ""}${!inGroup ? ` <button class="btn sm" id="gGrpAdd">Add to group list</button>` : ""}</div>` : ""}
+    ${mine && me === S.uid ? `<details><summary>Edit categories or trailer</summary><div style="display:grid;gap:10px;margin-top:10px">
+      <div class="row" id="eTags">${[...new Set([...g.tags, ...allTags()])].map(t => `<button class="chip ${(entry(me, k)?.tags || g.tags).includes(t) ? "on" : ""}" data-et="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+      <div class="row"><input type="text" id="eNew" placeholder="New category" maxlength="24"><button class="btn sm" id="eAdd">Add category</button></div>
+      <label class="f">YouTube trailer link (optional)<div class="row"><input type="url" id="eTr" value="${esc(entry(me, k)?.trailer || "")}" class="grow"><button class="btn sm" id="eTrS">Save</button></div></label></div></details>` : ""}
+    <div class="row" style="justify-content:flex-end"><button class="btn pri lg" id="gPlay">▶ Let's play this</button></div>`;
+  const B = box;
+  const save = patch => setEntry(me, k, patch);
+  if ($("gS")) { $("gS").onchange = () => save({ s: $("gS").value }); $("gM").onchange = () => save({ m: $("gM").value }); $("gW").onclick = () => save({ want: !p.want }); $("gO").onchange = () => save({ own: $("gO").checked }); }
+  if ($("gAdd")) $("gAdd").onclick = () => addGame(me, g);
+  if ($("gRm")) $("gRm").onclick = async () => { const prev = clone(entry(me, k)); await api.delLib(me, k); toast(`Removed ${g.name}`, () => api.setLib(me, k, prev)); };
+  if ($("gGrpAdd")) $("gGrpAdd").onclick = () => api.setGroupGame(ctx.gid, k, { name: g.name, appid: g.appid || "", tags: g.tags, video: g.video, poster: g.poster, desc: g.desc, enriched: g.enriched, added: Date.now(), addedBy: S.uid }).then(() => toast("Added to group"));
+  if ($("gGrpRm")) $("gGrpRm").onclick = () => api.delGroupGame(ctx.gid, k).then(() => toast("Removed from group"));
+  if ($("eTags")) {
+    $("eTags").onclick = e => { const b = e.target.closest("[data-et]"); if (!b) return; const cur = new Set(entry(me, k)?.tags || g.tags); cur.has(b.dataset.et) ? cur.delete(b.dataset.et) : cur.add(b.dataset.et); save({ tags: [...cur] }); };
+    $("eAdd").onclick = () => { const t = cleanName($("eNew").value).slice(0, 24); if (!t) return; save({ tags: [...new Set([...(entry(me, k)?.tags || g.tags), t])] }); };
+    $("eTrS").onclick = () => save({ trailer: $("eTr").value.trim() }).then(() => { toast("Trailer saved"); setTimeout(() => { $("gMedia").innerHTML = mediaHtml(S.meta[k]); }, 300); });
   }
-  if (n >= 5 && tags.includes("Party (5+)")) sc += 2;
-  if (n >= 3 && tags.includes("Small group (3+)")) sc += 1;
-  if (g.crew === "hot") sc += 3; if (g.crew === "barely") sc += 1;
+  B.querySelectorAll("[data-ps]").forEach(sel => sel.onchange = () => setEntry(sel.dataset.ps, k, { s: sel.value }));
+  B.querySelectorAll("[data-padd]").forEach(b => b.onclick = () => addGame(b.dataset.padd, g));
+  $("gPlay").onclick = () => letsPlay(k);
+}
+function personRow(o, k) {
+  const p = pOf(o, k), has = inLib(o, k), ed = canEditPerson(o);
+  return `<div class="prow"><div class="nm">${avatar(o, nameOf(o), "sm")}${esc(nameOf(o))}${isGuest(o) ? `<span class="small muted">no account</span>` : ""}</div>
+    <div class="st">${has ? (ed ? `<select data-ps="${esc(o)}" aria-label="${esc(nameOf(o))}'s status">${statusOpts(p.s)}</select>` : `<span class="sdot" data-s="${p.s}"></span>${esc(SL[p.s])}`) : (ed ? `<button class="btn sm" data-padd="${esc(o)}">Add to their games</button>` : `<span class="muted">Doesn't have it</span>`)}
+      ${p.hrs ? `<span class="muted">· ${fmtHrs(p.hrs)}</span>` : ""}${p.want ? `<span style="color:var(--warn)">★</span>` : ""}${p.m ? `<span class="muted">· ${esc(ML[p.m])}</span>` : ""}</div></div>`;
+}
+async function letsPlay(k) {
+  const g = S.meta[k];
+  await api.saveUser(S.uid, { nowPlaying: { id: k, name: g.name, appid: g.appid || "", at: Date.now() } });
+  if (S.play?.mode === "group") await api.updateGroup(S.play.gid, { lastPick: { id: k, by: S.uid, at: Date.now() } });
+  $("dlg").close(); toast(`Have fun playing ${g.name}!`);
+}
+$("dlg").addEventListener("click", e => {
+  if (e.target.closest("[data-x]")) { $("dlg").close(); return; }
+  const s = e.target.closest("[data-slt]"); if (s) { toggleSL(s.dataset.slt); setTimeout(() => refreshGame(true), 150); }
+});
+$("dlg").addEventListener("close", () => { openCtx = null; openKey = null; $("dlg").innerHTML = ""; });
+const allTags = () => { const c = {}; Object.values(S.meta).forEach(m => m.tags.forEach(t => c[t] = (c[t] || 0) + 1)); return Object.keys(c).sort((a, b) => c[b] - c[a]); };
+
+// ================= PLAY =================
+const playCtxActive = () => S.view === "play" && !!S.play;
+function playPeople() {
+  if (!S.play) return [];
+  if (S.play.mode === "me") return [S.uid];
+  if (S.play.mode === "group") { const g = S.groups[S.play.gid]; return g ? groupPeople(g) : []; }
+  return allPeople();
+}
+function playGameKeys() {
+  const P = S.play; if (!P) return [];
+  const keys = new Set();
+  if (P.mode === "me") Object.keys(S.libs[S.uid] || {}).forEach(k => keys.add(k));
+  else if (P.mode === "group") {
+    const g = S.groups[P.gid]; if (!g) return [];
+    Object.keys(S.ggames[P.gid] || {}).forEach(k => keys.add(k));
+    if (g.allGames) groupPeople(g).forEach(p => Object.keys(lib(p)).forEach(k => keys.add(k)));
+  } else Object.keys(S.meta).forEach(k => keys.add(k));
+  return [...keys].filter(k => S.meta[k]);
+}
+function tonight() { const pp = playPeople(); if (!ui.tonight) ui.tonight = new Set(pp); return pp.filter(p => ui.tonight.has(p)); }
+function score(k, on) {
+  let sc = 0; const n = on.length;
+  for (const c of on) {
+    const p = pOf(c, k);
+    if (owns(c, k)) sc += 2; if (p.want) sc += 3; if (p.s === "playing" || p.s === "lots") sc += 1; if (p.s === "wish") sc += 1;
+    if ((n === 1 && /solo/.test(p.m)) || (n === 2 && p.m === "duo") || (n >= 3 && n <= 4 && p.m === "crew") || (n >= 4 && p.m === "party")) sc += 1;
+  }
   return sc;
 }
-function filtered() {
-  const q = $("q").value.trim().toLowerCase(), cl = $("fCrewList").value, who = $("fWho").value, st = $("fStatus").value, md = $("fMode").value;
-  const keys = memberKeys();
-  let arr = Object.values(S.board).filter(g => {
-    if (q && !String(g.name).toLowerCase().includes(q)) return false;
-    if (cl && g.crew !== cl) return false;
-    for (const t of ui.tags) if (!(g.tags || []).includes(t)) return false;
-    const ws = who ? [who] : keys;
-    if (st && (st === "_owns" ? !ws.some(w => OWNS.has(pOf(g, w).s)) : !ws.some(w => pOf(g, w).s === st))) return false;
-    if (md && !ws.some(w => pOf(g, w).m === md)) return false;
-    if (ui.crew.size) {
-      if (ui.hideDis && [...ui.crew].some(c => pOf(g, c).s === "dislike")) return false;
-      const t = g.tags || [];
-      if (ui.allOwn && !t.includes("Non-Steam") && !t.includes("Free") && ![...ui.crew].every(c => OWNS.has(pOf(g, c).s))) return false;
+function playResults() {
+  const on = S.play.mode === "all" ? allPeople() : tonight(), q = ui.q.toLowerCase();
+  let arr = playGameKeys().map(k => S.meta[k]).filter(g => {
+    if (q && !g.name.toLowerCase().includes(q)) return false;
+    for (const t of ui.tags) if (!g.tags.includes(t)) return false;
+    if (S.play.mode !== "all") {
+      if (ui.hideDis && on.some(c => pOf(c, g.id).s === "dislike")) return false;
+      if (ui.allOwn && !g.tags.includes("Free") && !on.every(c => owns(c, g.id))) return false;
+      if (ui.state === "fresh" && on.some(c => ["some", "lots", "playing"].includes(pOf(c, g.id).s))) return false;
+      if (ui.state === "fav" && !on.some(c => pOf(c, g.id).want)) return false;
+      if (ui.state === "playing" && !on.some(c => ["playing", "lots"].includes(pOf(c, g.id).s))) return false;
+      if (ui.state === "wish" && !on.some(c => pOf(c, g.id).s === "wish")) return false;
     }
     return true;
   });
-  arr.forEach(g => g._sc = score(g));
-  const s = $("sort").value;
-  if (s === "az" || (s === "best" && !ui.crew.size)) arr.sort((a, b) => String(a.name).localeCompare(b.name));
-  else if (s === "new") arr.sort((a, b) => (b.added || 0) - (a.added || 0));
-  else arr.sort((a, b) => b._sc - a._sc || String(a.name).localeCompare(b.name));
-  return arr;
+  arr.forEach(g => g._sc = score(g.id, on));
+  const hrs = g => on.reduce((a, c) => a + (pOf(c, g.id).hrs || 0), 0);
+  if (ui.sort === "az") arr.sort((a, b) => a.name.localeCompare(b.name));
+  else if (ui.sort === "hrs") arr.sort((a, b) => hrs(b) - hrs(a));
+  else if (ui.sort === "new") arr.sort((a, b) => b.added - a.added);
+  else arr.sort((a, b) => b._sc - a._sc || a.name.localeCompare(b.name));
+  return { arr, on };
 }
-
-// ================= views =================
-function setView(v) {
-  if (!["board", "shortlist", "mine", "friends"].includes(v)) v = "board";
-  S.view = v; render(); window.scrollTo(0, 0);
-}
-window.addEventListener("hashchange", () => setView(location.hash.slice(1)));
-
-function draw() {
-  if (!S.uid) return;
-  // top bar
-  $("meName").textContent = S.profile?.name || "You";
-  $("meAv").outerHTML = `<span class="av" id="meAv" style="background:${AVC[hash(S.uid) % AVC.length]}">${esc(initials(S.profile?.name))}</span>`;
-  const gids = Object.keys(S.groups).sort((a, b) => S.groups[a].name.localeCompare(S.groups[b].name));
-  $("gSel").innerHTML = gids.map(id => `<option value="${esc(id)}" ${id === S.gid ? "selected" : ""}>${esc(S.groups[id].name)}</option>`).join("") + `<option value="__new">+ New group…</option>` + (gids.length ? "" : `<option value="" selected disabled>No group yet</option>`);
-  $("gSetBtn").classList.toggle("hidden", !S.group);
-  const pend = Object.values(S.friends).filter(f => f.status === "pending" && f.from !== S.uid).length;
-  $("frCnt").textContent = pend || friendList().length; $("frCnt").classList.toggle("alert", pend > 0);
-  $("mineCnt").textContent = Object.values(S.libs[S.uid] || {}).filter(l => l && l.s).length;
-  S.board = buildBoard();
-  const sl = slIds(); $("slCnt").textContent = sl.length; $("slCnt").classList.toggle("alert", sl.length > 0);
-  document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", a.dataset.v === S.view));
-  const groupView = S.view === "board" || S.view === "shortlist";
-  $("vNoGroup").classList.toggle("hidden", !(groupView && !S.group));
-  $("vBoard").classList.toggle("hidden", !(S.view === "board" && S.group));
-  $("vShortlist").classList.toggle("hidden", !(S.view === "shortlist" && S.group));
-  $("vMine").classList.toggle("hidden", S.view !== "mine");
-  $("vFriends").classList.toggle("hidden", S.view !== "friends");
-  if (S.view === "mine") drawMine();
-  if (S.view === "friends") drawFriends();
-  if (S.group) { finishHandoffs(); if (S.view === "board") drawBoard(); if (S.view === "shortlist") drawShortlist(); }
-  if ($("dlg").open && openId) fillPeople();
-}
-
-function drawBoard() {
-  const g0 = S.group;
-  for (const k of [...ui.crew]) if (!memberKeys().includes(k)) ui.crew.delete(k);
-  const keys = sortedKeys(), lineup = g0.lineup || {};
-  $("bTitle").textContent = g0.name;
-  $("bSub").textContent = `${keys.length} ${keys.length === 1 ? "person" : "people"} · ${Object.keys(S.board).length} games`;
-  $("crewChips").innerHTML = keys.map(k => `<button class="chip ${ui.crew.has(k) ? "on" : ""}" data-crew="${esc(k)}">${avatar(realKey(k), nameOf(k))}${esc(nameOf(k))}</button>`).join("");
-  $("tDis").classList.toggle("on", ui.hideDis); $("tOwn").classList.toggle("on", ui.allOwn);
-  $("npRow").innerHTML = `<span>Now playing</span>` + keys.map(k => { const g = S.board[lineup[k]]; return `<button class="npi" data-lu="${esc(k)}" title="${canEdit(k) ? "Change" : "Open"}">${avatar(realKey(k), nameOf(k))}<b>${esc(nameOf(k))}</b><span class="muted">${g ? esc(g.name) : canEdit(k) ? "Set game" : "Nothing"}</span></button>`; }).join("");
-  const keep = (id, html) => { const el = $(id), v = el.value; el.innerHTML = html; el.value = v; if (el.value !== v) el.value = ""; };
-  keep("fWho", `<option value="">Everyone</option>` + keys.map(k => `<option value="${esc(k)}">${esc(nameOf(k))}</option>`).join(""));
-  keep("fStatus", `<option value="">Any status</option><option value="_owns">Owns it</option>` + STATUS.slice(1).map(([k, l]) => `<option value="${k}">${l}</option>`).join(""));
-  keep("fMode", `<option value="">Any way to play</option>` + MODES.slice(1).map(([k, l]) => `<option value="${k}">${l}</option>`).join(""));
-  $("tagChips").innerHTML = allTags().map(t => `<button class="chip ${ui.tags.has(t) ? "on" : ""}" data-tag="${esc(t)}">${esc(t)}</button>`).join("");
-  const arr = filtered(), total = Object.keys(S.board).length, inSl = new Set(slIds());
-  $("count").textContent = total ? `Showing ${Math.min(arr.length, ui.limit)} of ${arr.length}${arr.length !== total ? ` (${total} total)` : ""}` : "";
-  $("addShown").classList.toggle("hidden", !arr.length);
-  if (!total) {
-    $("grid").innerHTML = `<div class="panel empty" style="grid-column:1/-1"><h2>No games on this board yet</h2><p>Games from everyone's <b>My games</b> show up here automatically. Import yours, or add one just for this group.</p><div class="row"><a class="btn pri" href="#mine">Import my games</a><button class="btn" data-act="addgame">Add a game</button></div></div>`;
-    $("moreBtn").classList.add("hidden"); return;
+function drawPlay() {
+  const v = $("vPlay");
+  if (S.play && S.play.mode === "group" && !S.groups[S.play.gid]) S.play = null;
+  if (!S.play) {
+    const gs = Object.entries(S.groups).sort((a, b) => a[1].name.localeCompare(b[1].name));
+    const nGames = Object.keys(S.libs[S.uid] || {}).length, hasPeople = friendList().length + myGuestList().length > 0;
+    const setup = !(nGames && hasPeople && gs.length) && !S.profile?.hideSetup;
+    v.innerHTML = `<div class="ph"><div class="grow"><h1>Who's playing?</h1><p>Pick who you're playing with, then narrow it down by mood.</p></div></div>
+      ${setup ? `<div class="panel" style="margin-bottom:18px;display:grid;gap:12px"><div class="row"><h2 class="grow" style="font-size:15px">Get set up</h2><button class="btn sm ghost" id="hideSetup">Hide</button></div>
+        <div class="check"><a href="#games" class="${nGames ? "done" : ""}"><i>${nGames ? "✓" : "1"}</i>Add your games${nGames ? ` · ${nGames} added` : " (search, or import from Steam)"}</a>
+        <a href="#people" class="${hasPeople ? "done" : ""}"><i>${hasPeople ? "✓" : "2"}</i>Add friends, or people without accounts</a>
+        <a href="#groups" class="${gs.length ? "done" : ""}"><i>${gs.length ? "✓" : "3"}</i>Make a group with the people and games you play</a></div></div>` : ""}
+      <div class="who-grid">
+        <button class="whoc" data-play="me"><span class="ic">🎮</span><b>Just me</b><small>${nGames} game${nGames === 1 ? "" : "s"} in my list</small></button>
+        ${gs.map(([id, g]) => { const pp = groupPeople(g); return `<button class="whoc" data-play="group:${esc(id)}"><span class="avs">${pp.slice(0, 6).map(p => avatar(p, nameOf(p))).join("")}</span><b>${esc(g.name)}</b><small>${pp.length} people · ${countGroupGames(id)} games</small></button>`; }).join("")}
+        <button class="whoc" data-play="all"><span class="ic">🔎</span><b>Browse everything</b><small>Every game from you, your friends and your groups</small></button>
+        ${!gs.length ? `<a class="whoc" href="#groups" style="text-decoration:none;color:inherit;border-style:dashed"><span class="ic">＋</span><b>Make a group</b><small>Pick the people and the games</small></a>` : ""}
+      </div>`;
+    if ($("hideSetup")) $("hideSetup").onclick = () => api.saveUser(S.uid, { hideSetup: true });
+    return;
   }
-  $("grid").innerHTML = arr.slice(0, ui.limit).map(g => {
-    const badge = g.crew ? `<span class="badge ${g.crew === "hot" ? "hot" : ""}">${CREW[g.crew]}</span>` : "";
-    const pp = keys.map(k => { const p = pOf(g, k); return `<span data-s="${p.s}" title="${esc(nameOf(k))}: ${esc(SL[p.s])}${p.m ? " · " + esc(ML[p.m]) : ""}">${esc(nameOf(k))}${p.want ? " ★" : ""}</span>`; }).join("");
-    const on = inSl.has(g.id);
-    return `<div class="card ${on ? "insl" : ""}" role="button" tabindex="0" data-g="${esc(g.id)}"><button class="slbtn" data-sl="${esc(g.id)}" aria-pressed="${on}">${on ? "✓ Shortlisted" : "+ Shortlist"}</button>${coverHtml(g, badge)}<div class="bd"><h3>${esc(g.name)}</h3>
-      ${ui.crew.size && $("sort").value === "best" ? `<div class="score">Match score ${g._sc}</div>` : ""}
-      ${(g.tags || []).length ? `<div class="tags">${g.tags.slice(0, 4).map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}<div class="pp">${pp}</div></div></div>`;
-  }).join("") || `<div class="panel empty" style="grid-column:1/-1"><h2>Nothing matches</h2><p>Try removing a filter or category.</p></div>`;
-  $("moreBtn").classList.toggle("hidden", arr.length <= ui.limit);
+  const P = S.play, grp = P.mode === "group" ? S.groups[P.gid] : null, people = playPeople();
+  const { arr, on } = playResults();
+  const title = P.mode === "me" ? "Just me" : P.mode === "all" ? "Browse everything" : grp.name;
+  const avail = playGameKeys().map(k => S.meta[k]);
+  const tc = {}; avail.forEach(g => g.tags.forEach(t => tc[t] = (tc[t] || 0) + 1));
+  const tags = Object.keys(tc).sort((a, b) => tc[b] - tc[a]).slice(0, 24);
+  const insl = new Set(slIds());
+  keepInputs(() => {
+  v.innerHTML = `<div class="ctx"><button class="btn sm ghost" id="pBack">← Change</button><h1 class="grow">${esc(title)}</h1>
+      ${grp && grp.lastPick && S.meta[grp.lastPick.id] ? `<span class="small muted">Last pick: <a href="#" data-g="${esc(grp.lastPick.id)}">${esc(S.meta[grp.lastPick.id].name)}</a></span>` : ""}</div>
+    <div class="filters">
+      ${P.mode === "group" ? `<div class="frow"><label>Who's on</label>${people.map(p => `<button class="chip ${ui.tonight.has(p) ? "on" : ""}" data-on="${esc(p)}">${avatar(p, nameOf(p), "sm")}${esc(nameOf(p))}</button>`).join("")}</div>` : ""}
+      <div class="frow"><label>Mood</label>${tags.map(t => `<button class="chip ${ui.tags.has(t) ? "on" : ""}" data-tag="${esc(t)}">${esc(t)} <span class="n">${tc[t]}</span></button>`).join("") || `<span class="small muted">Categories show up here as games get details from Steam.</span>`}</div>
+      ${P.mode !== "all" ? `<div class="frow"><label>Show</label>
+        ${[["", "Anything"], ["fresh", "Not played much"], ["fav", "★ Wanted"], ["playing", "Our regulars"], ["wish", "Wishlisted"]].map(([k, l]) => `<button class="chip ${ui.state === k ? "on" : ""}" data-state="${k}">${l}</button>`).join("")}
+        <span style="width:8px"></span>
+        <button class="chip ${ui.allOwn ? "on" : ""}" id="tOwn">${P.mode === "me" ? "I own it" : "Everyone on owns it"}</button>
+        <button class="chip ${ui.hideDis ? "on" : ""}" id="tDis">Hide disliked</button></div>` : ""}
+      <div class="frow"><input type="text" id="pq" placeholder="Search these games" value="${esc(ui.q)}">
+        <select id="pSort" aria-label="Sort">${[["best", "Best match"], ["az", "A to Z"], ["hrs", "Most played"], ["new", "Recently added"]].map(([k, l]) => `<option value="${k}" ${ui.sort === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+        ${ui.tags.size || ui.q || ui.state || ui.allOwn ? `<button class="btn sm ghost" id="pClear">Clear filters</button>` : ""}</div>
+    </div>
+    ${arr.length ? `<div class="grid" id="pGrid">${arr.slice(0, ui.limit).map(g => playCard(g, on, insl.has(g.id))).join("")}</div>
+      ${arr.length > ui.limit ? `<div class="row" style="justify-content:center;margin-top:16px"><button class="btn" id="pMore">Show more (${arr.length - ui.limit})</button></div>` : ""}`
+    : `<div class="panel empty"><h2>${playGameKeys().length ? "Nothing matches" : "No games here yet"}</h2><p>${playGameKeys().length ? "Try turning off a filter or mood." : P.mode === "group" ? "Add games to this group, or turn on “include everyone's games” in the group." : "Add some games first."}</p>
+      ${playGameKeys().length ? `<button class="btn" id="pClear">Clear filters</button>` : P.mode === "group" ? `<a class="btn pri" href="#groups-${esc(P.gid)}">Open group</a>` : `<a class="btn pri" href="#games">Add games</a>`}</div>`}`;
+  });
+  // bottom bar
+  const sl = slIds();
+  document.body.insertAdjacentHTML("beforeend", `<div id="playBar"><div class="wrap"><span class="small muted grow">${arr.length} game${arr.length === 1 ? "" : "s"} match${P.mode === "group" ? ` · ${on.length} on` : ""}</span>
+    ${sl.length ? `<span class="small">Shortlist: <b>${sl.length}</b></span><button class="btn sm ghost" id="slClear">Clear</button><button class="btn" id="slSpin" ${sl.length < 2 ? "disabled" : ""}>Spin shortlist</button>` : ""}
+    <button class="btn pri lg" id="pRandom" ${arr.length ? "" : "disabled"}>🎲 Random pick</button></div></div>`);
+  wirePlay(arr);
+}
+function playCard(g, on, slOn) {
+  const holders = on.filter(c => inLib(c, g.id));
+  const mine = pOf(S.uid, g.id), hrs = on.reduce((a, c) => a + (pOf(c, g.id).hrs || 0), 0);
+  return `<div class="card ${slOn ? "insl" : ""}" role="button" tabindex="0" data-g="${esc(g.id)}"><button class="slbtn" data-slt="${esc(g.id)}">${slOn ? "✓ Shortlist" : "+ Shortlist"}</button>${coverHtml(g)}
+    <div class="bd"><h3>${esc(g.name)}</h3>
+    ${g.tags.length ? `<div class="tags">${g.tags.slice(0, 3).map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
+    <div class="who">${S.play.mode === "me" ? `<span class="sdot" data-s="${mine.s}"></span>${esc(SL[mine.s])}${mine.want ? " · ★" : ""}` : `<span class="avs">${holders.slice(0, 6).map(c => avatar(c, `${nameOf(c)}: ${SL[pOf(c, g.id).s]}`, "sm")).join("")}</span>${holders.length ? `${holders.length}/${on.length} have it` : "Nobody has it"}`}${hrs ? ` · ${fmtHrs(hrs)}` : ""}</div></div></div>`;
+}
+function wirePlay(arr) {
+  const v = $("vPlay");
+  $("pBack").onclick = () => { S.play = null; render(); };
+  v.querySelectorAll("[data-on]").forEach(b => b.onclick = () => { const p = b.dataset.on; ui.tonight.has(p) ? ui.tonight.delete(p) : ui.tonight.add(p); ui.limit = PAGE; render(); });
+  v.querySelectorAll("[data-tag]").forEach(b => b.onclick = () => { const t = b.dataset.tag; ui.tags.has(t) ? ui.tags.delete(t) : ui.tags.add(t); ui.limit = PAGE; render(); });
+  v.querySelectorAll("[data-state]").forEach(b => b.onclick = () => { ui.state = b.dataset.state; render(); });
+  if ($("tOwn")) $("tOwn").onclick = () => { ui.allOwn = !ui.allOwn; render(); };
+  if ($("tDis")) $("tDis").onclick = () => { ui.hideDis = !ui.hideDis; render(); };
+  $("pq").oninput = e => { ui.q = e.target.value; ui.limit = PAGE; render(); };
+  $("pSort").onchange = e => { ui.sort = e.target.value; render(); };
+  if ($("pClear")) $("pClear").onclick = () => { ui.tags.clear(); ui.q = ""; ui.state = ""; ui.allOwn = false; render(); };
+  if ($("pMore")) $("pMore").onclick = () => { ui.limit += PAGE; render(); };
+  $("pRandom").onclick = () => spinPick(arr.map(g => g.id), "Random pick");
+  if ($("slSpin")) $("slSpin").onclick = () => spinPick(slIds(), "Shortlist spin");
+  if ($("slClear")) $("slClear").onclick = () => setSL([]);
+}
+function startPlay(spec) {
+  if (spec === "me") S.play = { mode: "me" };
+  else if (spec === "all") S.play = { mode: "all" };
+  else S.play = { mode: "group", gid: spec.split(":")[1] };
+  ui.tonight = null; ui.tags.clear(); ui.q = ""; ui.state = ""; ui.allOwn = false; ui.limit = PAGE; ui.localSL = [];
+  if (S.view !== "play") location.hash = "play"; render();
+}
+const countGroupGames = gid => { const g = S.groups[gid]; if (!g) return 0; const s = new Set(Object.keys(S.ggames[gid] || {})); if (g.allGames) groupPeople(g).forEach(p => Object.keys(lib(p)).forEach(k => s.add(k))); return s.size; };
+
+// ---- shortlist: shared in a group, local otherwise ----
+const slIds = () => (S.play?.mode === "group" ? (S.groups[S.play.gid]?.shortlist || []) : ui.localSL).filter(k => S.meta[k]);
+async function setSL(ids) { ids = [...new Set(ids)]; if (S.play?.mode === "group") await api.updateGroup(S.play.gid, { shortlist: ids }); else { ui.localSL = ids; render(); } }
+function toggleSL(k) { const cur = slIds(); setSL(cur.includes(k) ? cur.filter(x => x !== k) : [...cur, k]); }
+
+// ---- random pick with a short spin ----
+function spinPick(ids, label) {
+  if (!ids.length) return;
+  const win = ids[Math.floor(Math.random() * ids.length)];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const show = (k, done) => { const g = S.meta[k]; $("spinBox").innerHTML = `<div class="small muted">${esc(label)}${ids.length > 1 ? ` · from ${ids.length} games` : ""}</div>${coverHtml(g)}<h2>${esc(g.name)}</h2>${done ? `<div class="row" style="justify-content:center"><button class="btn" id="spAgain">Pick again</button><button class="btn pri" id="spOpen">See details</button></div><button class="btn ghost sm" id="spX">Close</button>` : ""}`;
+    if (done) { $("spAgain").onclick = () => spinPick(ids, label); $("spOpen").onclick = () => { $("spin").classList.add("hidden"); openGame(win, S.play); }; $("spX").onclick = () => $("spin").classList.add("hidden"); } };
+  $("spin").classList.remove("hidden");
+  if (reduce || ids.length < 2) { show(win, true); return; }
+  let i = 0, n = Math.min(18, ids.length * 3), d = 50;
+  const step = () => { if (i >= n) { show(win, true); return; } show(ids[Math.floor(Math.random() * ids.length)], false); i++; if (i > n - 5) d *= 1.45; setTimeout(step, d); };
+  step();
+}
+$("spin").addEventListener("click", e => { if (e.target.id === "spin") $("spin").classList.add("hidden"); });
+
+// ================= GAMES (libraries) =================
+function drawGames() {
+  const v = $("vGames"), guests = myGuestList();
+  if (S.gamesWho && S.gamesWho !== S.uid && !guests.some(g => g.id === S.gamesWho)) S.gamesWho = null;
+  const who = S.gamesWho || S.uid, isMe = who === S.uid;
+  const L = S.libs[who] || {};
+  const list = Object.entries(L).filter(([k, e]) => e && e.name).map(([k, e]) => Object.assign({ key: k }, e));
+  const counts = { "": 0 }; list.forEach(e => counts[e.s || ""] = (counts[e.s || ""] || 0) + 1);
+  const q = ui.gq.toLowerCase();
+  let shown = list.filter(e => (ui.gFilter === "__all" || ui.gFilter === "" ? true : (e.s || "") === ui.gFilter.replace("__unk", "")) && (!q || e.name.toLowerCase().includes(q)));
+  if (ui.gFilter === "__unk") shown = list.filter(e => !e.s && (!q || e.name.toLowerCase().includes(q)));
+  if (ui.gSort === "hrs") shown.sort((a, b) => (b.hrs || 0) - (a.hrs || 0)); else if (ui.gSort === "recent") shown.sort((a, b) => (b.last || 0) - (a.last || 0)); else if (ui.gSort === "new") shown.sort((a, b) => (b.updated || 0) - (a.updated || 0)); else shown.sort((a, b) => a.name.localeCompare(b.name));
+  keepInputs(() => {
+  v.innerHTML = `<div class="ph"><div class="grow"><h1>${isMe ? "My games" : `${esc(nameOf(who))}'s games`}</h1><p>${isMe ? "Your games and how much you've played them." : `${esc(nameOf(who))} doesn't have an account, so you keep their list.`}</p></div>
+      ${guests.length ? `<select id="gWho" aria-label="Whose games">${[[S.uid, "My games"], ...guests.map(g => [g.id, g.name + "'s games"])].map(([k, l]) => `<option value="${esc(k)}" ${k === who ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>` : ""}</div>
+    <div class="addbar">
+      <div class="combo">${searchIcon}<input type="text" id="gSearch" placeholder="Search for a game to add…" aria-label="Search for a game to add"><div class="sugs hidden" id="gSug"></div></div>
+      ${isMe ? `<button class="btn" id="stImp">Import from Steam</button>` : ""}<button class="btn" id="pasteImp">Paste a list</button>
+    </div>
+    ${list.length ? `<div class="row" style="margin:16px 0 12px">
+      ${[["", "All", list.length], ["__unk", "Unknown", counts[""] || 0], ...STATUS.slice(1).map(([k, l]) => [k, l, counts[k] || 0])].filter(x => x[0] === "" || x[2]).map(([k, l, n]) => `<button class="chip ${ui.gFilter === k ? "on" : ""}" data-gf="${k}">${k && k !== "__unk" ? `<span class="sdot" data-s="${k}"></span>` : k === "__unk" ? `<span class="sdot" data-s=""></span>` : ""}${l} <span class="n">${n}</span></button>`).join("")}
+      <span class="grow"></span>
+      <input type="text" id="gq" placeholder="Filter my list" value="${esc(ui.gq)}" style="min-height:36px;font-size:14px;flex:0 1 200px">
+      <select id="gSort" style="min-height:36px;font-size:14px">${[["name", "A to Z"], ["hrs", "Most played"], ["recent", "Recently played"], ["new", "Recently added"]].map(([k, l]) => `<option value="${k}" ${ui.gSort === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+      <button class="btn sm ${ui.select ? "pri" : ""}" id="gSel">${ui.select ? "Done selecting" : "Select"}</button></div>
+      ${ui.select ? `<div class="panel row" style="padding:10px 12px;margin-bottom:12px"><b>${ui.picked.size} selected</b><button class="btn sm ghost" id="selAll">Select all shown</button><button class="btn sm ghost" id="selNone">Clear</button><span class="grow"></span>
+        <select id="bulkS" ${ui.picked.size ? "" : "disabled"}><option value="">Set status…</option>${STATUS.map(([k, l]) => `<option value="s:${k}">${l}</option>`).join("")}</select>
+        <button class="btn sm danger" id="bulkRm" ${ui.picked.size ? "" : "disabled"}>Remove</button></div>` : ""}
+      <div class="grid">${shown.map(e => libCard(e)).join("")}</div>${!shown.length ? `<p class="muted">No games match.</p>` : ""}`
+    : `<div class="panel empty" style="margin-top:16px"><h2>No games yet</h2><p>Search above to add games one at a time${isMe ? ", or import your whole Steam library with hours played" : ""}.</p>${isMe ? `<button class="btn pri" id="stImp2">Import from Steam</button>` : ""}</div>`}`;
+  });
+  attachSearch($("gSearch"), $("gSug"), { onPick: g => addGame(who, g), has: k => !!(S.libs[who] || {})[k], hasLabel: "Already in the list", ctx: () => ({ mode: "lib", who }) });
+  if ($("gWho")) $("gWho").onchange = e => { S.gamesWho = e.target.value; ui.picked.clear(); render(); };
+  if ($("stImp")) $("stImp").onclick = steamImport;
+  if ($("stImp2")) $("stImp2").onclick = steamImport;
+  $("pasteImp").onclick = () => pasteImport(who);
+  v.querySelectorAll("[data-gf]").forEach(b => b.onclick = () => { ui.gFilter = b.dataset.gf; render(); });
+  if ($("gq")) { $("gq").oninput = e => { ui.gq = e.target.value; render(); }; $("gSort").onchange = e => { ui.gSort = e.target.value; render(); }; $("gSel").onclick = () => { ui.select = !ui.select; ui.picked.clear(); render(); }; }
+  if ($("selAll")) { $("selAll").onclick = () => { shown.forEach(e => ui.picked.add(e.key)); render(); }; $("selNone").onclick = () => { ui.picked.clear(); render(); };
+    $("bulkS").onchange = async e => { const s = e.target.value.slice(2); const ops = [...ui.picked].map(k => ({ t: "lib", k: who, g: k, d: { s, updated: Date.now() } })); await api.batch(ops); toast(`Updated ${ops.length} game${ops.length === 1 ? "" : "s"}`); ui.picked.clear(); render(); };
+    $("bulkRm").onclick = async () => { if (!confirm(`Remove ${ui.picked.size} games from the list?`)) return; const prev = [...ui.picked].map(k => [k, clone((S.libs[who] || {})[k])]); await api.batch(prev.map(([k]) => ({ t: "dellib", k: who, g: k }))); ui.picked.clear(); toast(`Removed ${prev.length} games`, () => api.batch(prev.map(([k, d]) => ({ t: "lib", k: who, g: k, d })))); }; }
+  v.querySelectorAll("[data-lib]").forEach(c => c.onclick = () => { const k = c.dataset.lib; if (ui.select) { ui.picked.has(k) ? ui.picked.delete(k) : ui.picked.add(k); render(); } else openGame(k, isMe ? { mode: "me" } : { mode: "lib", who }); });
+}
+function libCard(e) {
+  const g = S.meta[e.key] || { name: e.name, appid: e.appid };
+  return `<div class="card ${ui.picked.has(e.key) ? "sel" : ""}" role="button" tabindex="0" data-lib="${esc(e.key)}">${ui.select ? `<span class="cbox">${ui.picked.has(e.key) ? "✓" : ""}</span>` : ""}${coverHtml(g)}
+    <div class="bd"><h3>${esc(e.name)}</h3><div class="meta"><span class="st"><span class="sdot" data-s="${e.s || ""}"></span>${esc(SL[e.s || ""])}</span>${e.want ? `<span style="color:var(--warn)">★</span>` : ""}${e.hrs ? `<span>${fmtHrs(e.hrs)}</span>` : ""}</div></div></div>`;
 }
 
-// ================= my games =================
-function drawMine() {
-  const lib = Object.entries(S.libs[S.uid] || {}).filter(([, l]) => l && l.s).map(([id, l]) => Object.assign({ id }, l));
-  const counts = {}; lib.forEach(l => counts[l.s] = (counts[l.s] || 0) + 1);
-  $("mStats").innerHTML = `<button data-mf="" class="${!ui.mineFilter ? "on" : ""}">All <b>${lib.length}</b></button>` + STATUS.slice(1).filter(([v]) => counts[v]).map(([v, l]) => `<button data-mf="${v}" class="${ui.mineFilter === v ? "on" : ""}"><span class="sdot" data-s="${v}"></span>${l} <b>${counts[v]}</b></button>`).join("");
-  const q = $("mq").value.trim().toLowerCase();
-  const arr = lib.filter(l => (!ui.mineFilter || l.s === ui.mineFilter) && (!q || String(l.name).toLowerCase().includes(q))).sort((a, b) => String(a.name).localeCompare(b.name));
-  $("mEmpty").classList.toggle("hidden", lib.length > 0);
-  $("mStats").classList.toggle("hidden", !lib.length);
-  $("mq").parentElement.classList.toggle("hidden", !lib.length);
-  $("mGrid").innerHTML = arr.slice(0, 400).map(l => `<div class="card" role="button" tabindex="0" data-mine="${esc(l.id)}">${coverHtml(l)}<div class="bd"><h3>${esc(l.name)}</h3><div class="stag"><span class="sdot" data-s="${l.s}"></span>${esc(SL[l.s])}${l.want ? " · ★ want to play" : ""}</div>${l.m ? `<div class="small muted">${esc(ML[l.m])}</div>` : ""}</div></div>`).join("");
-}
-function openMineGame(id) {
-  const l = Object.assign({ s: "", m: "", want: false }, (S.libs[S.uid] || {})[id]);
-  pop(`<h2>${esc(l.name)}</h2>
-    <label class="f">Your status<select id="mgS">${statusOpts(l.s, false)}</select></label>
-    <label class="f">How you play it<select id="mgM">${modeOpts(l.m)}</select></label>
-    <label class="row small" style="gap:8px"><input type="checkbox" id="mgW" ${l.want ? "checked" : ""}> I want to play this</label>
-    <label class="f">Steam link or app ID (adds the cover)<input type="text" id="mgA" value="${esc(l.appid)}" placeholder="store.steampowered.com/app/…"></label>
-    <div class="row"><button class="btn pri" id="mgSave">Save</button><button class="btn danger" id="mgDel">Remove from my games</button></div>`);
-  $("mgSave").onclick = async () => { await api.setLib(S.uid, id, { s: $("mgS").value, m: $("mgM").value, want: $("mgW").checked, appid: steamId($("mgA").value) || l.appid || "", name: l.name, updated: Date.now() }); $("pop").close(); toast("Saved"); };
-  $("mgDel").onclick = async () => { await api.setLib(S.uid, id, { s: "", m: "", want: false, w: [], updated: Date.now() }); $("pop").close(); toast(`Removed ${l.name}`); };
+// ---- Steam library import ----
+async function steamImport() {
+  pop(`<h2>Import from Steam</h2>
+    <p class="muted small">Brings in every game you own on Steam, with hours played. Your profile's <b>Game details</b> must be set to Public (<a href="https://steamcommunity.com/my/edit/settings" target="_blank" rel="noopener">Steam privacy settings ↗</a>).</p>
+    <label class="f">Your Steam profile link, custom URL name, or SteamID<input type="text" id="sid" value="${esc(S.profile?.steamId || "")}" placeholder="https://steamcommunity.com/id/yourname"></label>
+    <div class="row"><button class="btn pri" id="sGo">Find my games</button></div><div class="msg" id="sMsg"></div><div id="sRes"></div>`);
+  $("sGo").onclick = async () => {
+    const v = $("sid").value.trim(); if (!v) return;
+    $("sGo").disabled = true; $("sMsg").textContent = "Looking up your library…";
+    let res;
+    try { res = await steam.owned(v); }
+    catch (e) { $("sGo").disabled = false; $("sMsg").textContent = e.message === "no_key" ? "Steam import isn't switched on yet: the site owner needs to add a Steam API key to the Cloudflare Worker (see setup)." : e.message === "not_found" ? "Couldn't find that Steam profile. Try your full profile link." : "Steam didn't answer. Try again in a minute."; return; }
+    $("sGo").disabled = false;
+    if (res.private || !res.games.length) { $("sMsg").innerHTML = `Found your profile, but your game list is private. Set <b>Game details</b> to Public in your <a href="https://steamcommunity.com/my/edit/settings" target="_blank" rel="noopener">Steam privacy settings</a>, then try again.`; return; }
+    $("sMsg").textContent = "";
+    const L = S.libs[S.uid] || {}, games = res.games.map(g => Object.assign(g, { name: cleanName(g.name), key: slug(g.name) }));
+    const fresh = games.filter(g => !L[g.key]).length, total = games.reduce((a, g) => a + g.hrs, 0);
+    $("sRes").innerHTML = `<div class="panel" style="display:grid;gap:10px;padding:14px"><b>${games.length} games · ${Math.round(total).toLocaleString()} hours played</b><span class="small muted">${fresh} new, ${games.length - fresh} already in your list (their hours will be updated).</span>
+      <label class="row small" style="gap:8px"><input type="checkbox" id="sZero" checked> Include games with no playtime</label>
+      <label class="row small" style="gap:8px"><input type="checkbox" id="sAuto"> Fill in status from hours played (only where status is Unknown)</label>
+      <div class="row"><button class="btn pri" id="sImp">Import</button></div></div>`;
+    $("sImp").onclick = async () => {
+      const zero = $("sZero").checked, auto = $("sAuto").checked, now = Date.now();
+      const auto2 = h => h <= 0 ? "owned" : h < 2 ? "barely" : h < 25 ? "some" : "lots";
+      const ops = games.filter(g => zero || g.hrs > 0).map(g => { const cur = L[g.key]; const d = { name: g.name, appid: g.appid, own: true, hrs: g.hrs, last: g.last, src: "steam", updated: cur?.updated || now };
+        if (!cur) d.s = auto ? auto2(g.hrs) : ""; else if (auto && !cur.s) d.s = auto2(g.hrs);
+        return { t: "lib", k: S.uid, g: g.key, d }; });
+      $("sImp").disabled = true; $("sImp").textContent = "Importing…";
+      await api.batch(ops); await api.saveUser(S.uid, { steamId: res.steamid });
+      ops.slice(0, 300).forEach(o => catalogFor(o.d.name, o.d.appid));
+      $("pop").close(); toast(`Imported ${ops.length} games from Steam`);
+    };
+  };
+  setTimeout(() => $("sid")?.focus(), 50);
 }
 
-// ---------- import ----------
-const JUNK = /^(\d+([.,]\d+)?\s*(hrs?|hours?|minutes?|mins?)\b.*|.*\bon record\b.*|last played.*|.*achievements?.*|total played.*|view stats.*|play time.*|installed.*|store page|community hub|links|manage|play|install|uninstall|find in library|my games|all games|recently played|perfect games|followed|wishlist)$/i;
+// ---- paste a list, then review matches ----
+const JUNK = /^(total played|last played|achievements?|my game content|my game stats|uninstall|install|play|store page|community hub|links|manage|find a game|recently played|all games|completed|followed|reviews|wishlist|playtime|name|achievement completion|remote download to.*|perfect games|view stats|\d+([.,]\d+)?\s*(hrs?|hours?|minutes?|mins?)\b.*|.*\bon record\b.*|last played.*|total played.*|\d+\s*\/\s*\d+|yesterday|today|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(,\s*\d{4})?|\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(\s+\d{4})?)$/i;
 function parseGames(text) {
   let lines = String(text || "").split(/\r?\n/);
   if (lines.length === 1 && /,\s+/.test(lines[0])) lines = lines[0].split(/,\s+/);
@@ -761,86 +979,196 @@ function parseGames(text) {
     let line = raw.trim(); if (!line) continue;
     let appid = "", name = "";
     const m = line.match(/store\.steampowered\.com\/app\/(\d+)(?:\/([^\/?#\s]+))?/i);
-    if (m) { appid = m[1]; name = m[2] ? decodeURIComponent(m[2]).replace(/_/g, " ") : ""; if (!name) name = "Steam app " + appid; }
-    else {
-      line = line.replace(/^\s*(\d+[.)]|[-*•▪●]|\[[ x]\])\s+/i, "").replace(/\t.*$/, "");
-      if (JUNK.test(line) || /^[\d\s.,:/-]+$/.test(line) || line.length < 2) continue;
-      name = line;
-    }
+    if (m) { appid = m[1]; name = m[2] ? decodeURIComponent(m[2]).replace(/_/g, " ") : "Steam app " + appid; }
+    else { line = line.replace(/^\s*(\d+[.)]|[-*•▪●]|\[[ x]\])\s+/i, "").replace(/\t.*$/, ""); if (JUNK.test(line) || /^[\d\s.,:/%-]+$/.test(line) || line.length < 2) continue; name = line; }
     name = cleanName(name); if (!name) continue;
-    const key = slug(name);
-    if (!out.has(key)) out.set(key, { key, name, appid });
-    else if (appid) out.get(key).appid = appid;
+    const key = slug(name); if (!out.has(key)) out.set(key, { key, name, appid }); else if (appid) out.get(key).appid = appid;
   }
   return [...out.values()];
 }
-function openImport(next) {
-  pop(`<h2>Import games</h2>
-    <p class="muted small" style="margin:0">Paste one game per line. Steam store links work too and bring in the cover art. Copied text from your Steam games page works as well, and lines like hours played are skipped.</p>
-    <details><summary>How to copy your Steam library</summary><ol class="small muted" style="margin:8px 0 0;padding-left:20px;display:grid;gap:4px">
-      <li>Open your Steam profile in a browser and click <b>Games</b> (or go to steamcommunity.com/my/games/?tab=all).</li>
-      <li>Select the whole list with your mouse and copy it.</li>
-      <li>Paste it here. Leftover junk lines can be deleted in the box before importing.</li></ol></details>
-    <textarea id="impTxt" rows="9" placeholder="Lethal Company&#10;Valheim&#10;https://store.steampowered.com/app/632360/Risk_of_Rain_2/"></textarea>
-    <div class="grid2">
-      <label class="f">Mark them as<select id="impS">${statusOpts("owned", false)}</select></label>
-      <label class="f">If a game already has a status<select id="impOv"><option value="">Keep my existing status</option><option value="1">Replace it</option></select></label>
-    </div>
-    <div class="small muted" id="impPrev">Nothing pasted yet.</div>
-    <div class="row"><button class="btn pri" id="impGo" disabled>Import</button>${next ? `<button class="btn ghost" id="impSkip">Skip for now</button>` : ""}</div>`, !!next);
-  const prev = () => {
-    const list = parseGames($("impTxt").value), lib = S.libs[S.uid] || {};
-    const fresh = list.filter(g => !(lib[g.key] && lib[g.key].s)).length;
-    $("impPrev").innerHTML = list.length ? `Found <b>${list.length}</b> game${list.length === 1 ? "" : "s"} (${fresh} new). ${list.slice(0, 6).map(g => esc(g.name)).join(", ")}${list.length > 6 ? "…" : ""}` : "Nothing pasted yet.";
-    $("impGo").disabled = !list.length; $("impGo").textContent = list.length ? `Import ${list.length} game${list.length === 1 ? "" : "s"}` : "Import";
+function pasteImport(who) {
+  pop(`<h2>Paste a list of games</h2><p class="muted small">One game per line. Steam store links work too. Each name is matched to Steam so you can check it before adding.</p>
+    <textarea id="pTxt" rows="8" placeholder="Lethal Company&#10;Valheim&#10;Risk of Rain 2"></textarea>
+    <div class="row"><button class="btn pri" id="pNext" disabled>Find these games</button><span class="small muted" id="pInfo"></span></div><div id="pRev"></div>`);
+  $("pTxt").oninput = () => { const n = parseGames($("pTxt").value).length; $("pNext").disabled = !n; $("pInfo").textContent = n ? `${n} game${n === 1 ? "" : "s"} found` : ""; };
+  $("pNext").onclick = async () => {
+    const list = parseGames($("pTxt").value); $("pNext").disabled = true;
+    let done = 0; const work = list.filter(x => !x.appid);
+    const one = async () => { while (work.length) { const x = work.shift(); const res = await steam.search(x.name); const k = slug(x.name);
+      const hit = res.find(r => slug(r.name) === k) || res.find(r => slug(r.name).startsWith(k) || k.startsWith(slug(r.name))) || res[0];
+      if (hit) { x.match = hit; x.exact = slug(hit.name) === k; } done++; $("pInfo").textContent = `Matching with Steam… ${done}/${list.filter(y => !y.appid).length}`; } };
+    if (steam.ok) await Promise.all([one(), one(), one()]);
+    $("pInfo").textContent = "";
+    const L = S.libs[who] || {};
+    $("pTxt").closest(".db").querySelector("textarea").classList.add("hidden"); $("pNext").classList.add("hidden");
+    $("pRev").innerHTML = `<div class="rv">${list.map((x, i) => { const nm = x.match ? x.match.name : x.name, ap = x.appid || x.match?.appid || "", have = !!L[slug(nm)];
+      return `<label><input type="checkbox" data-r="${i}" ${have || (x.match && !x.exact && !x.appid) ? "" : "checked"} ${have ? "disabled" : ""}>${ap ? `<img src="${esc(capsule(ap))}" alt="" onerror="this.style.visibility='hidden'">` : `<span class="noimg"></span>`}
+        <span class="grow">${esc(nm)}${x.match && !x.exact ? `<br><small>You typed “${esc(x.name)}”. Check this is right.</small>` : !ap ? `<br><small>No Steam match. Will be added as typed.</small>` : ""}</span>${have ? `<small>Already in the list</small>` : ""}</label>`; }).join("")}</div>
+      <div class="row" style="margin-top:10px"><button class="btn pri" id="pAdd">Add checked games</button><span class="small muted">Status will be Unknown until you set it.</span></div>`;
+    $("pAdd").onclick = async () => {
+      const ops = []; $("pRev").querySelectorAll("[data-r]:checked").forEach(c => { const x = list[+c.dataset.r]; const nm = x.match ? x.match.name : x.name, ap = x.appid || x.match?.appid || "";
+        ops.push({ t: "lib", k: who, g: slug(nm), d: { name: nm, appid: ap, s: "", updated: Date.now() } }); });
+      if (!ops.length) return; await api.batch(ops); ops.forEach(o => catalogFor(o.d.name, o.d.appid)); $("pop").close(); toast(`Added ${ops.length} games`);
+    };
   };
-  $("impTxt").addEventListener("input", prev);
-  $("impGo").onclick = async () => {
-    const list = parseGames($("impTxt").value), st = $("impS").value, ov = !!$("impOv").value, lib = S.libs[S.uid] || {}, now = Date.now();
-    const ops = [];
-    for (const g of list) {
-      const cur = lib[g.key];
-      if (cur && cur.s && !ov) { if (g.appid && !cur.appid) ops.push({ t: "lib", u: S.uid, k: g.key, d: { appid: g.appid } }); continue; }
-      ops.push({ t: "lib", u: S.uid, k: g.key, d: { name: g.name, appid: g.appid || cur?.appid || "", s: st, m: cur?.m || "", want: !!cur?.want, w: cur?.w || [], updated: now } });
-    }
-    $("impGo").disabled = true;
-    if (steam.ok) {
-      const need = ops.filter(o => o.d.name && !o.d.appid); let done = 0;
-      const work = need.slice(); const runOne = async () => { while (work.length) { const o = work.shift();
-        const res = await steam.search(o.d.name); const k = slug(o.d.name);
-        const hit = res.find(r => slug(r.name) === k) || res.find(r => slug(r.name).startsWith(k) || k.startsWith(slug(r.name)));
-        if (hit) { o.d.appid = hit.appid; o.d.name = hit.name; }
-        done++; $("impGo").textContent = `Matching with Steam… ${done}/${need.length}`; } };
-      await Promise.all([runOne(), runOne(), runOne()]);
-      ops.forEach(o => { if (o.d.name) { const nk = slug(o.d.name); if (nk !== o.k && !(lib[nk] && lib[nk].s && !ov)) o.k = nk; } });
-    }
-    $("impGo").textContent = "Importing…";
-    try { await api.batch(ops); } catch (e) { $("impPrev").textContent = "Import failed: " + e.message; return; }
-    ops.filter(o => o.d.name).slice(0, 400).forEach(o => catalogFor(o.d.name, o.d.appid));
-    $("pop").close(); toast(`Imported ${list.length} game${list.length === 1 ? "" : "s"}`);
-    if (next) next();
-  };
-  if (next) $("impSkip").onclick = () => { $("pop").close(); next(); };
-  setTimeout(() => $("impTxt")?.focus(), 50);
+  setTimeout(() => $("pTxt")?.focus(), 50);
 }
 
-// ================= friends =================
-function drawFriends() {
-  $("myCode").textContent = S.profile?.code || "";
-  const mine = Object.entries(S.friends);
-  const other = f => f.users.find(u => u !== S.uid);
-  const nm = f => S.users[other(f)]?.name || f.names?.[other(f)] || "Someone";
-  const inc = mine.filter(([, f]) => f.status === "pending" && f.from !== S.uid);
-  const out = mine.filter(([, f]) => f.status === "pending" && f.from === S.uid);
-  const fl = friendList(), g = S.group;
-  $("fLists").innerHTML = `
-    ${inc.length ? `<div class="sec"><h2>Requests</h2><div class="list">${inc.map(([id, f]) => `<div class="li">${avatar(other(f), nm(f))}<div class="nm">${esc(nm(f))}<small>Wants to be friends</small></div><button class="btn sm pri" data-acc="${esc(id)}">Accept</button><button class="btn sm" data-rm="${esc(id)}">Decline</button></div>`).join("")}</div></div>` : ""}
-    <div class="sec"><h2>Your friends</h2><div class="list">${fl.map(f => `<div class="li">${avatar(f.uid, f.name)}<div class="nm">${esc(f.name)}</div>${g && !g.members.includes(f.uid) ? `<button class="btn sm" data-togroup="${esc(f.uid)}">Add to ${esc(g.name)}</button>` : g ? `<span class="small muted">In ${esc(g.name)}</span>` : ""}<button class="btn sm ghost danger" data-rm="${esc(f.id)}" data-ask="1">Remove</button></div>`).join("") || `<p class="muted small" style="margin:0">No friends yet. Share your code, or enter theirs on the left.</p>`}</div></div>
-    ${out.length ? `<div class="sec"><h2>Sent requests</h2><div class="list">${out.map(([id, f]) => `<div class="li">${avatar(other(f), nm(f))}<div class="nm">${esc(nm(f))}<small>Waiting for them to accept</small></div><button class="btn sm ghost" data-rm="${esc(id)}">Cancel</button></div>`).join("")}</div></div>` : ""}`;
+// ================= GROUPS =================
+function drawGroups() {
+  const v = $("vGroups"), id = S.openGroup;
+  if (id && S.groups[id]) return drawGroup(id);
+  const gs = Object.entries(S.groups).sort((a, b) => a[1].name.localeCompare(b[1].name));
+  v.innerHTML = `<div class="ph"><div class="grow"><h1>Groups</h1><p>A group is the people you play with and the games you play together.</p></div><button class="btn pri" id="ngBtn">New group</button></div>
+    ${gs.length ? `<div class="who-grid">${gs.map(([gid, g]) => { const pp = groupPeople(g); return `<a class="whoc" href="#groups-${esc(gid)}" style="text-decoration:none;color:inherit"><span class="avs">${pp.slice(0, 6).map(p => avatar(p, nameOf(p))).join("")}</span><b>${esc(g.name)}</b><small>${pp.length} people · ${countGroupGames(gid)} games</small></a>`; }).join("")}</div>`
+    : `<div class="panel empty"><h2>No groups yet</h2><p>Make a group with the people you play with, then add the games you play together.</p><button class="btn pri" id="ngBtn2">New group</button></div>`}`;
+  $("ngBtn").onclick = newGroup; if ($("ngBtn2")) $("ngBtn2").onclick = newGroup;
+}
+function peoplePicker(selected, exclude) {
+  const fl = friendList().filter(f => !(exclude || []).includes(f.uid)), gl = myGuestList().filter(g => !(exclude || []).includes(g.id));
+  if (!fl.length && !gl.length) return `<p class="small muted">No one to add yet. Add friends or people without accounts on the <a href="#people" data-close>People</a> tab.</p>`;
+  return `<div class="row" id="ppk">${fl.map(f => `<button class="chip ${selected.has(f.uid) ? "on" : ""}" data-pk="${esc(f.uid)}">${avatar(f.uid, f.name, "sm")}${esc(f.name)}</button>`).join("")}${gl.map(g => `<button class="chip ${selected.has(g.id) ? "on" : ""}" data-pk="${esc(g.id)}">${avatar(g.id, g.name, "sm")}${esc(g.name)} <span class="n">no account</span></button>`).join("")}</div>`;
+}
+function newGroup() {
+  const sel = new Set();
+  pop(`<div class="steps"><i class="on"></i><i></i></div><h2>New group</h2>
+    <label class="f">Group name<input type="text" id="ngName" maxlength="40" placeholder="e.g. Friday night crew"></label>
+    <div class="f">Who's in it?${peoplePicker(sel)}</div>
+    <div class="msg" id="ngMsg"></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn pri" id="ngGo">Next: pick games</button></div>`, true);
+  $("popBody").querySelectorAll("[data-pk]").forEach(b => b.onclick = () => { const k = b.dataset.pk; sel.has(k) ? sel.delete(k) : sel.add(k); b.classList.toggle("on"); });
+  $("ngGo").onclick = async () => {
+    const n = $("ngName").value.trim().slice(0, 40); if (!n) return $("ngMsg").textContent = "Give the group a name.";
+    $("ngGo").disabled = true;
+    const members = [S.uid, ...[...sel].filter(k => !isGuest(k))], guests = [...sel].filter(isGuest);
+    const gid = await api.createGroup({ name: n, owner: S.uid, members, guests, allGames: false, shortlist: [], created: Date.now() });
+    $("pop").close(); location.hash = "groups-" + gid; S.openGroup = gid;
+    setTimeout(() => pickFromMembers(gid, true), 400);
+  };
+  setTimeout(() => $("ngName")?.focus(), 50);
+}
+function drawGroup(gid) {
+  const v = $("vGroups"), g = S.groups[gid], pp = groupPeople(g), owner = g.owner === S.uid, gg = S.ggames[gid] || {};
+  const keys = Object.keys(gg).filter(k => S.meta[k]).sort((a, b) => S.meta[a].name.localeCompare(S.meta[b].name));
+  keepInputs(() => {
+  v.innerHTML = `<div class="ph"><div class="grow"><a href="#groups" class="small muted" style="text-decoration:none">← All groups</a><h1 style="margin-top:6px">${esc(g.name)}</h1><p>${pp.length} people · ${countGroupGames(gid)} games</p></div>
+      <button class="btn" id="grSet">Settings</button><button class="btn pri lg" data-play="group:${esc(gid)}">▶ Play with this group</button></div>
+    <div class="sec"><h2>People</h2><div class="list">${pp.map(p => { const np = !isGuest(p) && S.users[p]?.nowPlaying; return `<div class="li">${avatar(p, nameOf(p))}<div class="nm">${esc(nameOf(p))}${p === S.uid ? " (you)" : ""}<small>${isGuest(p) ? "No account" : p === g.owner ? "Owner" : "Member"}${np && Date.now() - np.at < 864e5 * 3 ? ` · playing ${esc(np.name)}` : ""} · ${Object.keys(lib(p)).length} games</small></div>
+      ${(owner && p !== S.uid) || (p === S.uid && !owner) ? `<button class="btn sm ghost danger" data-kick="${esc(p)}">${p === S.uid ? "Leave" : "Remove"}</button>` : ""}</div>`; }).join("")}</div>
+      <div style="margin-top:10px"><button class="btn sm" id="grAddP">+ Add people</button></div></div>
+    <div class="sec"><h2>Games</h2>
+      <div class="addbar"><div class="combo">${searchIcon}<input type="text" id="grSearch" placeholder="Search for a game to add to this group…"><div class="sugs hidden" id="grSug"></div></div><button class="btn" id="grPick">Add from members' games</button></div>
+      <label class="row small" style="gap:8px;margin:12px 0"><input type="checkbox" id="grAll" ${g.allGames ? "checked" : ""}> Also include every game anyone in the group has${g.allGames ? "" : ` <span class="muted">(off: only the games listed here)</span>`}</label>
+      ${keys.length ? `<div class="grid">${keys.map(k => { const m = S.meta[k], holders = pp.filter(p => inLib(p, k)); return `<div class="card" role="button" tabindex="0" data-gg="${esc(k)}">${coverHtml(m)}<button class="slbtn" data-ggrm="${esc(k)}" title="Remove from group">✕</button><div class="bd"><h3>${esc(m.name)}</h3><div class="who"><span class="avs">${holders.slice(0, 6).map(c => avatar(c, nameOf(c), "sm")).join("")}</span>${holders.length}/${pp.length} have it</div></div></div>`; }).join("")}</div>`
+      : `<div class="panel empty"><h2>No games in this group yet</h2><p>Search above, or pick from the games your members already have.</p><button class="btn pri" id="grPick2">Add from members' games</button></div>`}</div>`;
+  });
+  attachSearch($("grSearch"), $("grSug"), { onPick: m => addToGroup(gid, [m]), has: k => !!gg[k], hasLabel: "Already in this group", ctx: () => ({ mode: "group", gid }) });
+  $("grSet").onclick = () => groupSettings(gid);
+  $("grAddP").onclick = () => addPeopleToGroup(gid);
+  $("grPick").onclick = () => pickFromMembers(gid); if ($("grPick2")) $("grPick2").onclick = () => pickFromMembers(gid);
+  $("grAll").onchange = e => api.updateGroup(gid, { allGames: e.target.checked });
+  v.querySelectorAll("[data-kick]").forEach(b => b.onclick = async () => {
+    const p = b.dataset.kick; if (!confirm(p === S.uid ? `Leave ${g.name}?` : `Remove ${nameOf(p)} from ${g.name}?`)) return;
+    const raw = [...g.members, ...(g.guests || [])].filter(x => resolve(x) === p);
+    await api.updateGroup(gid, { members: g.members.filter(x => !raw.includes(x)), guests: (g.guests || []).filter(x => !raw.includes(x)) });
+    if (p === S.uid) location.hash = "groups";
+  });
+  v.querySelectorAll("[data-gg]").forEach(c => c.onclick = e => { if (e.target.closest("[data-ggrm]")) return; openGame(c.dataset.gg, { mode: "group", gid }); });
+  v.querySelectorAll("[data-ggrm]").forEach(b => b.onclick = async e => { e.stopPropagation(); const k = b.dataset.ggrm, prev = clone(gg[k]); await api.delGroupGame(gid, k); toast(`Removed ${prev.name} from the group`, () => api.setGroupGame(gid, k, prev)); });
+}
+async function addToGroup(gid, games) {
+  const now = Date.now();
+  const ops = games.map(m => { const k = slug(m.name), meta = S.meta[k] || {}; return { t: "ggame", gid, k, d: { name: m.name, appid: m.appid || meta.appid || "", tags: meta.tags || [], video: meta.video || "", poster: meta.poster || "", desc: meta.desc || "", enriched: !!meta.enriched, added: now, addedBy: S.uid } }; });
+  await api.batch(ops);
+  toast(games.length === 1 ? `Added ${games[0].name} to the group` : `Added ${games.length} games to the group`);
+  games.forEach(m => { if (!S.meta[slug(m.name)]?.enriched && m.appid) steam.details(m.appid).then(d => { if (d) { const meta = steamMeta(d); api.setGroupGame(gid, slug(m.name), meta); catalogFor(m.name, m.appid, meta); } }); });
+}
+function addPeopleToGroup(gid) {
+  const g = S.groups[gid], sel = new Set();
+  pop(`<h2>Add people to ${esc(g.name)}</h2>${peoplePicker(sel, groupPeople(g))}<div class="row" style="justify-content:flex-end"><button class="btn pri" id="apGo">Add</button></div>`);
+  $("popBody").querySelectorAll("[data-pk]").forEach(b => b.onclick = () => { const k = b.dataset.pk; sel.has(k) ? sel.delete(k) : sel.add(k); b.classList.toggle("on"); });
+  $("apGo").onclick = async () => { if (!sel.size) return $("pop").close(); await api.updateGroup(gid, { members: [...new Set([...g.members, ...[...sel].filter(k => !isGuest(k))])], guests: [...new Set([...(g.guests || []), ...[...sel].filter(isGuest)])] }); $("pop").close(); toast("People added"); };
+}
+function pickFromMembers(gid, fresh, tries = 0) {
+  const g = S.groups[gid]; if (!g) { if (tries < 10) setTimeout(() => pickFromMembers(gid, fresh, tries + 1), 300); return; }
+  const pp = groupPeople(g), gg = S.ggames[gid] || {}, sel = new Set();
+  const pool = {}; pp.forEach(p => Object.entries(lib(p)).forEach(([k, e]) => { if (!e || !e.name) return; (pool[k] ||= { k, name: e.name, appid: e.appid || "", who: [] }).who.push(p); }));
+  const items = Object.values(pool).filter(x => !gg[x.k]).sort((a, b) => b.who.length - a.who.length || a.name.localeCompare(b.name));
+  const drawList = f => items.filter(x => !f || x.name.toLowerCase().includes(f)).map(x => `<label><input type="checkbox" data-pf="${esc(x.k)}" ${sel.has(x.k) ? "checked" : ""}>${x.appid ? `<img src="${esc(capsule(x.appid))}" alt="" onerror="this.style.visibility='hidden'">` : `<span class="noimg"></span>`}<span class="grow">${esc(x.name)}</span><span class="avs">${x.who.slice(0, 5).map(p => avatar(p, nameOf(p), "sm")).join("")}</span><small>${x.who.length}/${pp.length}</small></label>`).join("");
+  pop(`${fresh ? `<div class="steps"><i class="on"></i><i class="on"></i></div>` : ""}<h2>${fresh ? "Pick the games for this group" : "Add games from members"}</h2>
+    ${items.length ? `<p class="small muted">These are games people in the group already have. You can also search for any game on the group page.</p>
+    <div class="row"><button class="btn sm" data-q="all">Everyone has it</button>${pp.length > 2 ? `<button class="btn sm" data-q="2">2+ people have it</button>` : ""}<button class="btn sm ghost" data-q="none">Clear</button><input type="text" id="pfq" placeholder="Filter" style="flex:1 1 140px;min-height:34px;font-size:14px"></div>
+    <div class="rv" id="pfList">${drawList("")}</div>
+    <div class="row" style="justify-content:flex-end"><span class="small muted grow" id="pfN">0 selected</span><button class="btn pri" id="pfGo">Add to group</button></div>`
+    : `<p class="muted">Nobody in this group has games in their list yet. ${fresh ? "You can search for games on the group page, or add your own games first." : ""}</p><div class="row" style="justify-content:flex-end"><button class="btn pri" data-close>OK</button></div>`}`, !items.length ? true : false);
+  if (!items.length) return;
+  const upd = () => { $("pfN").textContent = `${sel.size} selected`; };
+  $("pfList").onchange = e => { const c = e.target.closest("[data-pf]"); if (c) { c.checked ? sel.add(c.dataset.pf) : sel.delete(c.dataset.pf); upd(); } };
+  $("popBody").querySelectorAll("[data-q]").forEach(b => b.onclick = () => { const q = b.dataset.q; if (q === "none") sel.clear(); else items.forEach(x => { if (q === "all" ? x.who.length === pp.length : x.who.length >= 2) sel.add(x.k); }); $("pfList").innerHTML = drawList($("pfq").value.toLowerCase()); upd(); });
+  $("pfq").oninput = e => { $("pfList").innerHTML = drawList(e.target.value.toLowerCase()); };
+  $("pfGo").onclick = async () => { if (!sel.size) return $("pop").close(); await addToGroup(gid, items.filter(x => sel.has(x.k))); $("pop").close(); };
+}
+function groupSettings(gid) {
+  const g = S.groups[gid], owner = g.owner === S.uid;
+  pop(`<h2>Group settings</h2>
+    <label class="f">Group name<div class="row"><input type="text" id="gsName" value="${esc(g.name)}" maxlength="40" class="grow"><button class="btn" id="gsRen">Rename</button></div></label>
+    <hr>${owner ? `<button class="btn danger" id="gsDel">Delete this group</button><p class="small muted">Deleting removes the group for everyone. Nobody's own games are touched.</p>` : `<button class="btn danger" id="gsLeave">Leave this group</button>`}`);
+  $("gsRen").onclick = async () => { const n = $("gsName").value.trim().slice(0, 40); if (n) { await api.updateGroup(gid, { name: n }); $("pop").close(); toast("Renamed"); } };
+  if ($("gsDel")) $("gsDel").onclick = async () => { if (!confirm(`Delete ${g.name} for everyone?`)) return; $("pop").close(); location.hash = "groups"; await api.delGroup(gid); toast("Group deleted"); };
+  if ($("gsLeave")) $("gsLeave").onclick = async () => { if (!confirm(`Leave ${g.name}?`)) return; $("pop").close(); location.hash = "groups"; await api.updateGroup(gid, { members: g.members.filter(u => u !== S.uid) }); };
+}
+
+// ================= PEOPLE =================
+function drawPeople() {
+  const v = $("vPeople"), mine = Object.entries(S.friends);
+  const other = f => f.users.find(u => u !== S.uid), nm = f => S.users[other(f)]?.name || f.names?.[other(f)] || "Someone";
+  const inc = mine.filter(([, f]) => f.status === "pending" && f.from !== S.uid), out = mine.filter(([, f]) => f.status === "pending" && f.from === S.uid);
+  const fl = friendList(), gl = myGuestList();
+  keepInputs(() => {
+  v.innerHTML = `<div class="ph"><div class="grow"><h1>People</h1><p>Friends with accounts, plus anyone you keep a list for.</p></div></div>
+    <div class="pgrid">
+      <div class="panel"><h2>Your friend code</h2><div class="code">${esc(S.profile?.code || "")}</div><div class="row"><button class="btn sm" id="cpCode">Copy code</button></div>
+        <h2 style="margin-top:8px">Add a friend</h2><div class="row"><input type="text" id="fCode" placeholder="Their 6-character code" maxlength="6" style="text-transform:uppercase;flex:1 1 150px" autocomplete="off"><button class="btn pri" id="fAdd">Send request</button></div><div class="msg" id="fMsg"></div>
+        <h2 style="margin-top:8px">Add someone without an account</h2><p class="small muted">For friends who don't want to sign up. You keep their game list for them, and you can link it to their account later.</p>
+        <div class="row"><input type="text" id="gName" placeholder="Their name" maxlength="30" style="flex:1 1 150px"><button class="btn" id="gAddP">Add</button></div></div>
+      <div class="panel">
+        ${inc.length ? `<h2>Friend requests</h2><div class="list">${inc.map(([id, f]) => `<div class="li">${avatar(other(f), nm(f))}<div class="nm">${esc(nm(f))}</div><button class="btn sm pri" data-acc="${esc(id)}">Accept</button><button class="btn sm" data-rm="${esc(id)}">Decline</button></div>`).join("")}</div>` : ""}
+        <h2>Friends</h2><div class="list">${fl.map(f => `<div class="li">${avatar(f.uid, f.name)}<div class="nm">${esc(f.name)}<small>${Object.keys(S.libs[f.uid] || {}).length} games${S.users[f.uid]?.nowPlaying && Date.now() - S.users[f.uid].nowPlaying.at < 864e5 * 3 ? ` · playing ${esc(S.users[f.uid].nowPlaying.name)}` : ""}</small></div><button class="btn sm ghost danger" data-rm="${esc(f.id)}" data-ask="1">Remove</button></div>`).join("") || `<p class="small muted">No friends yet. Share your code, or enter a friend's code.</p>`}</div>
+        ${out.length ? `<h2>Sent requests</h2><div class="list">${out.map(([id, f]) => `<div class="li">${avatar(other(f), nm(f))}<div class="nm">${esc(nm(f))}<small>Waiting for them to accept</small></div><button class="btn sm ghost" data-rm="${esc(id)}">Cancel</button></div>`).join("")}</div>` : ""}
+        <h2>People without accounts</h2><div class="list">${gl.map(g => `<div class="li">${avatar(g.id, g.name)}<div class="nm">${esc(g.name)}<small>${Object.keys(S.libs[g.id] || {}).length} games${g.linkTo ? ` · linking to ${esc(nameOf(g.linkTo))}, finishes when they next sign in` : ""}</small></div>
+          <button class="btn sm" data-gg="${esc(g.id)}">Their games</button>
+          ${g.linkTo ? `<button class="btn sm ghost" data-unlink="${esc(g.id)}">Cancel link</button>` : fl.length ? `<select data-link="${esc(g.id)}" style="min-height:32px;font-size:13px"><option value="">Link to account…</option>${fl.map(f => `<option value="${esc(f.uid)}">${esc(f.name)}</option>`).join("")}</select>` : ""}
+          <button class="btn sm ghost danger" data-grm="${esc(g.id)}">Remove</button></div>`).join("") || `<p class="small muted">None yet.</p>`}</div>
+      </div></div>`;
+  });
+  $("cpCode").onclick = () => navigator.clipboard?.writeText(S.profile.code).then(() => toast("Code copied"), () => toast("Couldn't copy. Select the code instead."));
+  $("fAdd").onclick = async () => { if (await sendRequest($("fCode").value, $("fMsg"))) $("fCode").value = ""; };
+  $("fCode").onkeydown = e => { if (e.key === "Enter") $("fAdd").click(); };
+  $("gAddP").onclick = () => addGuest($("gName").value).then(id => { if (id) $("gName").value = ""; });
+  $("gName").onkeydown = e => { if (e.key === "Enter") $("gAddP").click(); };
+  v.querySelectorAll("[data-acc]").forEach(b => b.onclick = async () => { await api.updateFriend(b.dataset.acc, { status: "accepted", ["names." + S.uid]: S.profile.name }); toast("Friend added"); });
+  v.querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => { if (b.dataset.ask && !confirm("Remove this friend?")) return; await api.delFriend(b.dataset.rm); });
+  v.querySelectorAll("[data-gg]").forEach(b => b.onclick = () => { S.gamesWho = b.dataset.gg; location.hash = "games"; });
+  v.querySelectorAll("[data-grm]").forEach(b => b.onclick = async () => { const g = S.myGuests[b.dataset.grm]; if (!confirm(`Remove ${g.name} and their game list? They'll also leave any groups.`)) return;
+    for (const [gid, grp] of Object.entries(S.groups)) if ((grp.guests || []).includes(b.dataset.grm)) await api.updateGroup(gid, { guests: grp.guests.filter(x => x !== b.dataset.grm) });
+    await api.delGuest(b.dataset.grm); toast(`Removed ${g.name}`); });
+  v.querySelectorAll("[data-link]").forEach(sel => sel.onchange = async () => {
+    const id = sel.dataset.link, uid = sel.value; if (!uid) return; const g = S.myGuests[id];
+    if (!confirm(`Link ${g.name} to ${nameOf(uid)}'s account? Their game list moves into ${nameOf(uid)}'s account the next time they sign in, and they replace ${g.name} in your groups.`)) { sel.value = ""; return; }
+    await api.updateGuest(id, { linkTo: uid });
+    for (const [gid, grp] of Object.entries(S.groups)) if ((grp.guests || []).includes(id) && !grp.members.includes(uid)) await api.updateGroup(gid, { members: [...grp.members, uid] });
+    toast(`Linked. Finishes when ${nameOf(uid)} next signs in.`);
+  });
+  v.querySelectorAll("[data-unlink]").forEach(b => b.onclick = () => api.updateGuest(b.dataset.unlink, { linkTo: DEL }));
+}
+async function addGuest(name) {
+  name = cleanName(name).slice(0, 30); if (!name) return null;
+  const id = "g_" + rid(14);
+  await api.setGuest(id, { name, owner: S.uid, created: Date.now() });
+  toast(`Added ${name}`); return id;
 }
 async function sendRequest(c, msgEl) {
-  c = c.trim().toUpperCase();
-  const say = t => { if (msgEl) msgEl.textContent = t; };
+  c = c.trim().toUpperCase(); const say = t => { if (msgEl) msgEl.textContent = t; };
   if (c.length !== 6) return say("Friend codes are 6 characters.");
   if (c === S.profile.code) return say("That's your own code.");
   const hit = await api.getCode(c); if (!hit) return say("No one has that code. Check it and try again.");
@@ -849,456 +1177,96 @@ async function sendRequest(c, msgEl) {
   await api.setFriend(id, { users: [S.uid, hit.uid], from: S.uid, status: "pending", names: { [S.uid]: S.profile.name, [hit.uid]: hit.name }, created: Date.now() });
   say(""); toast(`Request sent to ${hit.name}`); return true;
 }
-$("fAdd").onclick = async () => { if (await sendRequest($("fCode").value, $("fMsg"))) $("fCode").value = ""; };
-$("fCode").addEventListener("keydown", e => { if (e.key === "Enter") $("fAdd").click(); });
-$("cpCode").onclick = () => navigator.clipboard?.writeText(S.profile.code).then(() => toast("Code copied"), () => toast("Couldn't copy. Select the code instead."));
-$("fLists").addEventListener("click", async e => {
-  const a = e.target.closest("[data-acc]"), r = e.target.closest("[data-rm]"), tg = e.target.closest("[data-togroup]");
-  if (a) { await api.updateFriend(a.dataset.acc, { status: "accepted", ["names." + S.uid]: S.profile.name }); toast("Friend added"); }
-  if (r) { if (r.dataset.ask && !confirm("Remove this friend?")) return; await api.delFriend(r.dataset.rm); }
-  if (tg) { await api.updateGroup(S.gid, { members: [...S.group.members, tg.dataset.togroup] }); toast(`Added to ${S.group.name}`); }
-});
 
-// ================= subscriptions =================
-function watchMember(uid) {
-  if (memberSubs[uid]) return;
-  memberSubs[uid] = [
-    api.listenUser(uid, d => { if (d) S.users[uid] = d; render(); }),
-    api.listenLib(uid, d => { S.libs[uid] = d; render(); })
-  ];
-}
-function selectGroup(gid) {
-  unGroup.forEach(f => f && f()); unGroup = [];
-  Object.entries(memberSubs).forEach(([u, fs]) => { if (u !== S.uid) { fs.forEach(f => f && f()); delete memberSubs[u]; } });
-  S.gid = gid; S.group = null; S.games = {}; ui.crew.clear(); ui.limit = PAGE; $("pick").classList.add("hidden");
-  try { localStorage.setItem("gmb_group", gid || ""); } catch (e) {}
-  if (!gid) return render();
-  gamesLoaded = false;
-  unGroup.push(api.listenGroup(gid, d => {
-    if (S.gid !== gid) return;
-    S.group = d;
-    if (!d) { const other = Object.keys(S.groups).find(x => x !== gid); return selectGroup(other || null); }
-    d.members.forEach(watchMember);
-    render();
-  }));
-  unGroup.push(api.listenGames(gid, d => { if (S.gid !== gid) return; S.games = d; gamesLoaded = true; render(); }));
-  render();
-}
-
-// ================= game dialog (group) =================
-const enriching = new Set();
-function openGame(id) {
-  openId = id; const g = S.board[id]; if (!g) return;
-  const yt = ytId(g.trailer), q = encodeURIComponent(g.name), mine = pOf(g, S.uid);
-  $("dlg").innerHTML = `
-  <div class="dh"><button class="xbtn" id="xBtn" aria-label="Close">✕</button>
-    ${yt ? `<iframe src="https://www.youtube-nocookie.com/embed/${esc(yt)}" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`
-      : g.video ? `<video src="${esc(g.video)}" poster="${esc(g.poster || coverUrl(g))}" controls preload="none" playsinline style="width:100%;aspect-ratio:16/9;display:block;background:#000"></video>` : coverHtml(g)}</div>
-  <div class="db">
-    <div class="row" style="align-items:flex-start"><h2 class="grow">${esc(g.name)}</h2><button class="btn sm ${(S.group.shortlist || []).includes(id) ? "pri" : ""}" id="dSl">${(S.group.shortlist || []).includes(id) ? "✓ Shortlisted" : "+ Shortlist"}</button></div>
-    <div class="links">
-      ${g.appid ? `<a class="btn sm" href="https://store.steampowered.com/app/${esc(g.appid)}" target="_blank" rel="noopener">Steam page ↗</a>` : `<a class="btn sm" href="https://store.steampowered.com/search/?term=${q}" target="_blank" rel="noopener">Find on Steam ↗</a>`}
-      <a class="btn sm" href="https://www.youtube.com/results?search_query=${q}+trailer" target="_blank" rel="noopener">${yt ? "More trailers" : "Find trailer"} ↗</a>
-    </div>
-    <div class="ptab" id="ptab"></div>
-    <details><summary>Edit game details for this group</summary>
-      <div class="grid2" style="margin-top:12px">
-        <label class="f">Name<input type="text" id="eName" value="${esc(g.name)}"></label>
-        <label class="f">Group list<select id="eCrew"><option value="">None</option>${Object.entries(CREW).map(([k, l]) => `<option value="${k}" ${g.crew === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
-        <label class="f">Steam link or app ID (sets the cover)<input type="text" id="eApp" value="${esc(g.appid)}" placeholder="store.steampowered.com/app/…"></label>
-        <label class="f">Trailer (YouTube link)<input type="url" id="eTr" value="${esc(g.trailer)}" placeholder="https://youtube.com/watch?v=…"></label>
-        <label class="f">Custom cover image link<input type="url" id="eCov" value="${esc(g.cover)}"></label>
-      </div>
-      <div class="small muted" style="margin:14px 0 6px">Categories</div>
-      <div class="row" id="eTags"></div>
-      <div class="row" style="margin-top:8px"><input type="text" id="eNewTag" placeholder="New category"><button class="btn sm" id="eAddTag">Add</button></div>
-      <div class="row" style="margin-top:14px"><button class="btn pri" id="eSave">Save details</button><button class="btn ghost danger" id="eDel">Hide from this group</button></div>
-    </details>
-  </div>`;
-  const tagSet = new Set(g.tags || []);
-  const drawTags = () => $("eTags").innerHTML = [...new Set([...allTags(), ...tagSet])].map(t => `<button class="chip ${tagSet.has(t) ? "on" : ""}" data-et="${esc(t)}">${esc(t)}</button>`).join("");
-  drawTags();
-  $("eTags").onclick = e => { const b = e.target.closest("[data-et]"); if (!b) return; const t = b.dataset.et; tagSet.has(t) ? tagSet.delete(t) : tagSet.add(t); drawTags(); };
-  $("eAddTag").onclick = () => { const t = $("eNewTag").value.trim().slice(0, 30); if (t) { tagSet.add(t); $("eNewTag").value = ""; drawTags(); } };
-  $("xBtn").onclick = () => $("dlg").close();
-  $("dSl").onclick = () => { toggleSL(id); $("dlg").close(); };
-  $("eSave").onclick = async () => {
-    await api.setGame(S.gid, id, { name: cleanName($("eName").value) || g.name, crew: $("eCrew").value, appid: steamId($("eApp").value), trailer: $("eTr").value.trim(), cover: $("eCov").value.trim(), tags: [...tagSet], tagsEdited: true, added: g.added || Date.now() });
-    toast("Saved"); setTimeout(() => openGame(id), 150);
-  };
-  $("eDel").onclick = async () => {
-    if (!confirm(`Hide ${g.name} from ${S.group.name}? Nobody's own statuses change, and adding it again brings it back.`)) return;
-    if (S.games[id]) await api.delGame(S.gid, id);
-    await api.updateGroup(S.gid, { hidden: [...new Set([...(S.group.hidden || []), id])], shortlist: slIds().filter(x => x !== id) });
-    $("dlg").close(); toast(`${g.name} hidden`);
-  };
-  fillPeople();
-  if (!$("dlg").open) $("dlg").showModal();
-  if (g.desc) $("ptab").insertAdjacentHTML("beforebegin", `<p class="muted small" style="margin:0">${esc(g.desc)}</p>`);
-  if (g.appid && !g.enriched && steam.ok && !enriching.has(id)) {
-    enriching.add(id);
-    steam.details(g.appid).then(async d => {
-      if (!d) return; const meta = steamMeta(d);
-      await api.setGame(S.gid, id, { name: g.name, appid: g.appid, tags: [...new Set([...(g.tags || []), ...meta.tags])], video: meta.video, poster: meta.poster, desc: meta.desc, enriched: true });
-      catalogFor(g.name, g.appid, meta);
-      if (openId === id) setTimeout(() => openGame(id), 100);
-    });
+// ---- take over a list someone kept for you ----
+const claiming = new Set();
+async function claimGuests(linked) {
+  for (const [id, g] of Object.entries(linked)) {
+    if (g.claimedBy || claiming.has(id)) continue;
+    claiming.add(id);
+    try {
+      const theirs = await new Promise(res => { const un = api.listenLib(id, d => { setTimeout(() => un && un(), 0); res(d || {}); }); });
+      const mine = S.libs[S.uid] || {}, ops = [];
+      for (const [k, e] of Object.entries(theirs)) { if (!e || !e.name) continue; const cur = mine[k]; if (cur && cur.s) { if (!cur.want && e.want) ops.push({ t: "lib", k: S.uid, g: k, d: { want: true } }); continue; } ops.push({ t: "lib", k: S.uid, g: k, d: Object.assign({}, e, cur ? { hrs: cur.hrs || e.hrs || 0, own: cur.own || e.own || false } : {}) }); }
+      ops.push({ t: "guest", id, p: { claimedBy: S.uid } });
+      await api.batch(ops);
+      pop(`<h2>Welcome!</h2><p>${esc(S.users[g.owner]?.name || "A friend")} had been keeping a game list for you as <b>${esc(g.name)}</b>. Those ${ops.length - 1} games are now in your list, and you're in their groups.</p>`);
+    } catch (e) { console.warn(e); claiming.delete(id); }
   }
 }
-function fillPeople() {
-  const g = S.board[openId], box = $("ptab");
-  if (!g) { $("dlg").close(); return; }
-  if (!box || (box.contains(document.activeElement) && document.activeElement.tagName === "SELECT")) return;
-  const keys = sortedKeys();
-  box.innerHTML = keys.map(k => {
-    const p = pOf(g, k), ed = canEdit(k), dis = ed ? "" : "disabled";
-    const sub = k === S.uid ? "You" : isPh(k) ? "No account · anyone can update" : "";
-    return `<div class="prow" data-w="${esc(k)}" ${k === S.uid ? 'style="outline:1px solid var(--acc)"' : ""}>
-      <div class="nm">${avatar(realKey(k), nameOf(k))}${esc(nameOf(k))}${sub ? `<small>${sub}</small>` : ""}</div>
-      <div class="st">${ed ? `<select data-k="s" aria-label="Status">${statusOpts(p.s)}</select><select data-k="m" aria-label="How to play">${modeOpts(p.m)}</select><button class="want ${p.want ? "on" : ""}" data-k="want" title="Wants to play this">★</button>`
-        : `<span class="stag"><span class="sdot" data-s="${p.s}"></span>${esc(SL[p.s])}</span>${p.m ? `<span class="muted">· ${esc(ML[p.m])}</span>` : ""}${p.want ? `<span style="color:var(--warn)">★</span>` : ""}`}</div>
-      ${ed && keys.length > 1 ? `<div class="with">Wants to play it with ${keys.filter(x => x !== k).map(x => `<button class="chip ${p.w.includes(x) ? "on" : ""}" data-with="${esc(x)}">${esc(nameOf(x))}</button>`).join("")}</div>`
-        : p.w.length ? `<div class="with">Wants to play it with ${p.w.filter(x => keys.includes(x)).map(x => esc(nameOf(x))).join(", ")}</div>` : ""}
-    </div>`;
-  }).join("");
-}
-$("dlg").addEventListener("change", e => {
-  const row = e.target.closest(".prow"); if (!row || !e.target.dataset.k) return;
-  const k = row.dataset.w; if (!canEdit(k)) return;
-  const p = pOf(S.board[openId], k); p[e.target.dataset.k] = e.target.value; setP(openId, k, p);
-});
-$("dlg").addEventListener("click", e => {
-  const row = e.target.closest(".prow"); if (!row) return;
-  const k = row.dataset.w; if (!canEdit(k)) return;
-  const p = pOf(S.board[openId], k);
-  const wb = e.target.closest("[data-with]");
-  if (wb) { const x = wb.dataset.with; p.w = p.w.includes(x) ? p.w.filter(y => y !== x) : [...p.w, x]; setP(openId, k, p); }
-  else if (e.target.dataset.k === "want") { p.want = !p.want; setP(openId, k, p); }
-});
-$("dlg").addEventListener("close", () => { openId = null; $("dlg").innerHTML = ""; });
 
-// ================= small dialogs =================
-const pop = (html, noClose) => { $("popBody").innerHTML = html + (noClose ? "" : `<div class="row" style="justify-content:flex-end"><button class="btn ghost" data-close>Close</button></div>`); if (!$("pop").open) $("pop").showModal(); };
-$("pop").addEventListener("click", e => { if (e.target.closest("[data-close]")) $("pop").close(); });
-
-function openLineup(k) {
-  if (!canEdit(k)) { const id = (S.group.lineup || {})[k]; if (id && S.board[id]) openGame(id); return; }
-  const opts = Object.values(S.board).sort((a, b) => String(a.name).localeCompare(b.name));
-  pop(`<h2>${k === S.uid ? "What are you playing?" : `What is ${esc(nameOf(k))} playing?`}</h2>
-    <select id="luSel"><option value="">Nothing right now</option>${opts.map(g => `<option value="${esc(g.id)}" ${(S.group.lineup || {})[k] === g.id ? "selected" : ""}>${esc(g.name)}</option>`).join("")}</select>
-    <div class="row"><button class="btn pri" id="luSave">Save</button></div>`);
-  $("luSave").onclick = async () => {
-    const id = $("luSel").value;
-    await api.updateGroup(S.gid, { ["lineup." + k]: id || DEL });
-    if (id) { const p = pOf(S.board[id], k); if (p.s !== "playing") { p.s = "playing"; await setP(id, k, p); } }
-    $("pop").close();
-  };
-}
-
+// ================= profile =================
 function openMe() {
   const others = api.fake ? Object.entries(api.allUsers()).filter(([u]) => u !== S.uid) : [];
   pop(`<h2>Profile</h2>
     <label class="f">Display name<input type="text" id="myName" value="${esc(S.profile.name)}" maxlength="30"></label>
     <div class="row"><button class="btn pri" id="saveName">Save</button></div>
     <div><div class="small muted">Friend code</div><div class="code" style="font-size:22px">${esc(S.profile.code)}</div></div>
+    ${S.profile.steamId ? `<div class="small muted">Steam account linked. Re-import from Steam on the Games tab to refresh hours.</div>` : ""}
     ${api.fake ? `<hr><h3>Demo: switch test account</h3><div class="row">${others.map(([u, d]) => `<button class="btn sm" data-sw="${esc(u)}">${esc(d.name)}</button>`).join("")}<button class="btn sm" id="newTest">New test account</button></div>` : ""}
     <hr><div class="row"><button class="btn ghost danger" id="outBtn">Sign out</button></div>`);
-  $("saveName").onclick = async () => {
-    const n = $("myName").value.trim().slice(0, 30); if (!n) return;
-    await api.saveUser(S.uid, { name: n }); await api.setCode(S.profile.code, { uid: S.uid, name: n });
-    $("pop").close(); toast("Name saved");
-  };
+  $("saveName").onclick = async () => { const n = $("myName").value.trim().slice(0, 30); if (!n) return; await api.saveUser(S.uid, { name: n }); await api.setCode(S.profile.code, { uid: S.uid, name: n }); $("pop").close(); toast("Name saved"); };
   $("outBtn").onclick = () => api.signOut();
   if (api.fake) { $("popBody").querySelectorAll("[data-sw]").forEach(b => b.onclick = () => api.switchTo(b.dataset.sw)); $("newTest").onclick = () => api.signOut(); }
 }
-
-// ---------- groups ----------
-function openNewGroup() {
-  const fl = friendList(), pick = new Set();
-  pop(`<h2>New group</h2>
-    <label class="f">Group name<input type="text" id="ngName" placeholder="e.g. Friday night crew" maxlength="40"></label>
-    <div class="f">Add friends<div class="row" id="ngPick">${fl.map(f => `<button class="chip" data-ng="${esc(f.uid)}">${avatar(f.uid, f.name)}${esc(f.name)}</button>`).join("") || `<span class="small muted">No friends yet. You can add them later, or add people without accounts.</span>`}</div></div>
-    <div class="msg" id="ngMsg"></div>
-    <div class="row"><button class="btn pri" id="ngGo">Create group</button></div>`);
-  $("ngPick").onclick = e => { const b = e.target.closest("[data-ng]"); if (!b) return; const u = b.dataset.ng; pick.has(u) ? pick.delete(u) : pick.add(u); b.classList.toggle("on"); };
-  $("ngGo").onclick = async () => {
-    const n = $("ngName").value.trim().slice(0, 40); if (!n) return $("ngMsg").textContent = "Give the group a name.";
-    $("ngGo").disabled = true;
-    const id = await api.createGroup({ name: n, owner: S.uid, members: [S.uid, ...pick], placeholders: [], lineup: {}, claimed: {}, shortlist: [], hidden: [], created: Date.now() });
-    $("pop").close(); selectGroup(id); location.hash = "board"; toast(`Created ${n}`);
-  };
-  setTimeout(() => $("ngName")?.focus(), 50);
-}
-function linkTargets(g) {
-  const out = g.members.map(u => ({ uid: u, name: nameOf(u), inGroup: true }));
-  friendList().filter(f => !g.members.includes(f.uid)).forEach(f => out.push({ uid: f.uid, name: f.name, inGroup: false }));
-  return out;
-}
-function openGroupSettings() {
-  const g = S.group; if (!g) return;
-  const owner = g.owner === S.uid, addable = friendList().filter(f => !g.members.includes(f.uid));
-  pop(`<h2>Group settings</h2>
-    <label class="f">Group name<div class="row"><input type="text" id="gName" value="${esc(g.name)}" maxlength="40" class="grow"><button class="btn" id="gRename">Rename</button></div></label>
-    <h3>Members</h3>
-    <div class="list">${g.members.map(u => `<div class="li">${avatar(u, nameOf(u))}<div class="nm">${esc(nameOf(u))}<small>${u === g.owner ? "Owner" : "Member"}${u === S.uid ? " · you" : ""}</small></div>${owner && u !== S.uid ? `<button class="btn sm ghost danger" data-kick="${esc(u)}">Remove</button>` : ""}</div>`).join("")}</div>
-    ${addable.length ? `<div class="row">${addable.map(f => `<button class="chip" data-addm="${esc(f.uid)}">+ ${esc(f.name)}</button>`).join("")}</div>` : `<p class="small muted" style="margin:0">To add someone with an account, add them as a friend first on the <a href="#friends" data-close>Friends</a> tab.</p>`}
-    <h3>People without accounts</h3>
-    <p class="small muted" style="margin:0">For friends who'd rather not sign up. Anyone in the group can fill in their games. If they make an account later, link it here and everything moves over.</p>
-    <div class="list">${(g.placeholders || []).map(p => { const ho = (g.handoff || {})[p.key]; return `<div class="li">${avatar(p.key, p.name)}<div class="nm">${esc(p.name)}<small>${ho ? `Linking to ${esc(nameOf(ho))}. Finishes when they next open this group.` : "No account"}</small></div>
-      ${ho ? `<button class="btn sm" data-unlink="${esc(p.key)}">Cancel link</button>` : `<select data-link="${esc(p.key)}" aria-label="Link ${esc(p.name)} to an account" style="min-height:32px;font-size:13px"><option value="">Link to account…</option>${linkTargets(g).map(t => `<option value="${esc(t.uid)}">${esc(t.name)}${t.inGroup ? "" : " (adds to group)"}</option>`).join("")}</select><button class="btn sm" data-claim="${esc(p.key)}">That's me</button>`}
-      <button class="btn sm ghost danger" data-unph="${esc(p.key)}">Remove</button></div>`; }).join("")}</div>
-    <div class="row"><input type="text" id="phName" placeholder="Their name" maxlength="30" class="grow"><button class="btn" id="phAdd">Add person</button></div>
-    ${(g.hidden || []).length ? `<h3>Hidden games</h3><div class="row">${g.hidden.map(k => `<button class="chip" data-unhide="${esc(k)}">${esc(S.board[k]?.name || (S.libs[S.uid] || {})[k]?.name || k.replace(/_/g, " "))} · show</button>`).join("")}</div>` : ""}
-    <hr>
-    <div class="row">${owner ? `<button class="btn ghost danger" id="gDel">Delete group</button>` : `<button class="btn ghost danger" id="gLeave">Leave group</button>`}</div>`);
-  const B = $("popBody"), re = () => setTimeout(openGroupSettings, 150);
-  $("gRename").onclick = async () => { const n = $("gName").value.trim().slice(0, 40); if (n) { await api.updateGroup(S.gid, { name: n }); toast("Renamed"); re(); } };
-  B.querySelectorAll("[data-kick]").forEach(b => b.onclick = async () => { if (!confirm(`Remove ${nameOf(b.dataset.kick)} from the group?`)) return; await api.updateGroup(S.gid, { members: g.members.filter(u => u !== b.dataset.kick) }); re(); });
-  B.querySelectorAll("[data-addm]").forEach(b => b.onclick = async () => { await api.updateGroup(S.gid, { members: [...g.members, b.dataset.addm] }); re(); });
-  B.querySelectorAll("[data-unph]").forEach(b => b.onclick = async () => { if (!confirm("Remove this person and the statuses filled in for them?")) return; await api.updateGroup(S.gid, { placeholders: (g.placeholders || []).filter(p => p.key !== b.dataset.unph), ["lineup." + b.dataset.unph]: DEL, ["handoff." + b.dataset.unph]: DEL }); re(); });
-  B.querySelectorAll("[data-claim]").forEach(b => b.onclick = () => claim(b.dataset.claim).then(re));
-  B.querySelectorAll("[data-unhide]").forEach(b => b.onclick = async () => { await api.updateGroup(S.gid, { hidden: (g.hidden || []).filter(k => k !== b.dataset.unhide) }); re(); });
-  B.querySelectorAll("[data-link]").forEach(sel => sel.onchange = async () => {
-    const ph = sel.dataset.link, uid = sel.value; if (!uid) return;
-    if (!confirm(`Link ${nameOf(ph)} to ${linkTargets(g).find(t => t.uid === uid)?.name || "this account"}? Their games and statuses move into that account the next time they open this group.`)) { sel.value = ""; return; }
-    const patch = { ["handoff." + ph]: uid };
-    if (!g.members.includes(uid)) patch.members = [...g.members, uid];
-    await api.updateGroup(S.gid, patch); re();
-  });
-  B.querySelectorAll("[data-unlink]").forEach(b => b.onclick = async () => { await api.updateGroup(S.gid, { ["handoff." + b.dataset.unlink]: DEL }); re(); });
-  $("phAdd").onclick = () => addPerson($("phName").value).then(ok => ok && re());
-  if ($("gDel")) $("gDel").onclick = async () => { if (!confirm(`Delete "${g.name}" for everyone? Everyone keeps their own games.`)) return; const id = S.gid; selectGroup(Object.keys(S.groups).find(x => x !== id) || null); await api.delGroup(id); $("pop").close(); toast("Group deleted"); };
-  if ($("gLeave")) $("gLeave").onclick = async () => { if (!confirm(`Leave "${g.name}"?`)) return; const id = S.gid, mem = g.members.filter(u => u !== S.uid); selectGroup(Object.keys(S.groups).find(x => x !== id) || null); await api.updateGroup(id, { members: mem, ["lineup." + S.uid]: DEL }); $("pop").close(); toast("Left the group"); };
-}
-async function addPerson(n) {
-  n = String(n || "").trim().slice(0, 30); if (!n) return false;
-  const g = S.group; let key = "ph_" + slug(n);
-  while ((g.placeholders || []).some(p => p.key === key) || (g.claimed || {})[key]) key += "2";
-  await api.updateGroup(S.gid, { placeholders: [...(g.placeholders || []), { key, name: n }] });
-  toast(`Added ${n}`); return true;
-}
-$("addPh").onclick = () => {
-  pop(`<h2>Add someone without an account</h2>
-    <p class="muted small" style="margin:0">For a friend who doesn't want to sign up. They show up on this board and anyone in the group can fill in their games. If they make an account later, you can link it in Group settings.</p>
-    <label class="f">Their name<input type="text" id="ph2Name" maxlength="30"></label>
-    <div class="row"><button class="btn pri" id="ph2Go">Add to ${esc(S.group.name)}</button></div>`);
-  $("ph2Go").onclick = () => addPerson($("ph2Name").value).then(ok => ok && $("pop").close());
-  setTimeout(() => $("ph2Name")?.focus(), 50);
-};
-
-async function claim(phKey, silent) {
-  const g = S.group; if (!g) return;
-  if (!silent && !confirm(`Take over ${nameOf(phKey)}'s games as yours? They're copied into your account.`)) return;
-  const ops = [];
-  for (const [id, game] of Object.entries(S.games)) {
-    const p = (game.ph || {})[phKey]; if (!p || !p.s) continue;
-    const mine = (S.libs[S.uid] || {})[id];
-    if (mine && mine.s) continue;
-    ops.push({ t: "lib", u: S.uid, k: id, d: { s: p.s || "", m: p.m || "", w: (p.w || []).map(x => x === phKey ? S.uid : realKey(x)), want: !!p.want, name: game.name, appid: game.appid || "", updated: Date.now() } });
-  }
-  const lu = (g.lineup || {})[phKey];
-  const patch = { placeholders: (g.placeholders || []).filter(p => p.key !== phKey), ["claimed." + phKey]: S.uid, ["lineup." + phKey]: DEL, ["handoff." + phKey]: DEL };
-  if (lu) patch["lineup." + S.uid] = lu;
-  ops.push({ t: "group", gid: S.gid, p: patch });
-  await api.batch(ops);
-}
-const handing = new Set();
-function finishHandoffs() {
-  const g = S.group; if (!g || !g.handoff || !gamesLoaded) return;
-  for (const [ph, uid] of Object.entries(g.handoff)) {
-    if (uid !== S.uid || handing.has(S.gid + ph) || !(g.placeholders || []).some(p => p.key === ph)) continue;
-    handing.add(S.gid + ph);
-    const nm = nameOf(ph);
-    claim(ph, true).then(() => pop(`<h2>Welcome to ${esc(g.name)}</h2><p style="margin:0">Your friends had been tracking games for you as <b>${esc(nm)}</b>. Those games and statuses are now in your account, and you can change them any time.</p>`)).catch(e => { handing.delete(S.gid + ph); console.warn(e); });
-  }
-}
-
-// ---------- add game ----------
-function openAddGame(forGroup) {
-  pop(`<h2>${forGroup ? `Add a game to ${esc(S.group.name)}` : "Add a game"}</h2>
-    <div class="combo"><input type="text" id="aName" maxlength="90" placeholder="Search Steam or type a name…" style="width:100%"><div class="sugs hidden" id="aSug"></div></div>
-    <label class="f">Your status<select id="aS">${statusOpts(forGroup ? "" : "owned", !!forGroup)}</select></label>
-    <p class="small muted" style="margin:0">${steam.ok ? "Pick a result to bring in its cover, categories and trailer from Steam." : "Tip: paste a Steam store link to get the cover art."}</p>`);
-  attachSearch($("aName"), $("aSug"), async it => {
-    const id = slug(it.name), st = $("aS").value, now = Date.now();
-    $("pop").close();
-    if (forGroup) {
-      await api.setGame(S.gid, id, Object.assign({ name: it.name, appid: it.appid || S.board[id]?.appid || "", added: now }, S.games[id] ? {} : { tags: [], crew: "", trailer: "", cover: "" }));
-      if ((S.group.hidden || []).includes(id)) await api.updateGroup(S.gid, { hidden: S.group.hidden.filter(x => x !== id) });
-      if (st) await addToMine(it, st); else { toast(`Added ${it.name}`); catalogFor(it.name, it.appid); }
-      setTimeout(() => openGame(id), 250);
-    } else await addToMine(it, st);
-  });
-  setTimeout(() => $("aName")?.focus(), 50);
-}
-$("addBtn").onclick = () => openAddGame(true);
-$("mSt").innerHTML = statusOpts("owned", false);
-attachSearch($("mSearch"), $("mSug"), it => addToMine(it, $("mSt").value));
-$("mImport").onclick = () => openImport();
-$("mImport2").onclick = () => openImport();
-
-// ---------- shortlist ----------
-const slIds = () => (S.group?.shortlist || []).filter(id => S.board[id]);
-async function setSL(ids) { await api.updateGroup(S.gid, { shortlist: [...new Set(ids)] }); }
-function toggleSL(id) { const cur = slIds(), on = cur.includes(id); setSL(on ? cur.filter(x => x !== id) : [...cur, id]); toast(on ? "Removed from shortlist" : "Added to shortlist"); }
-let spinning = false;
-function drawShortlist() {
-  const ids = slIds();
-  $("slEmpty").classList.toggle("hidden", ids.length > 0);
-  $("spinBtn").classList.toggle("hidden", !ids.length); $("slClear").classList.toggle("hidden", !ids.length);
-  $("spinBtn").disabled = spinning || ids.length < 2;
-  $("spinBtn").textContent = ids.length < 2 && ids.length ? "Add at least 2 to spin" : "Spin";
-  if (!spinning) $("slList").innerHTML = ids.map(id => { const g = S.board[id]; return `<div class="sli" data-sli="${esc(id)}">${coverHtml(g)}<b>${esc(g.name)}</b><button class="x" data-slx="${esc(id)}" aria-label="Remove ${esc(g.name)}">✕</button></div>`; }).join("");
-  const lp = S.group.lastPick, g = lp && S.board[lp.id];
-  if (g && !spinning && ids.length) {
-    const ago = Math.max(0, Math.round((Date.now() - lp.at) / 60000));
-    $("slResult").innerHTML = `${coverHtml(g)}<div class="grow"><div class="small muted">Picked${lp.by ? ` by ${esc(nameOf(lp.by))}'s spin` : ""} · ${ago < 1 ? "just now" : ago < 60 ? ago + " min ago" : Math.round(ago / 60) + " hr ago"}</div><h3>${esc(g.name)}</h3></div>
-      <div class="row"><button class="btn" data-g="${esc(lp.id)}">Open</button><button class="btn" id="slDrop">Remove it and spin again</button></div>`;
-    $("slResult").querySelector(".cv").style.cssText = "width:150px;border-radius:7px";
-    $("slResult").classList.remove("hidden");
-    document.querySelectorAll(".sli").forEach(el => el.classList.toggle("win", el.dataset.sli === lp.id));
-  } else if (!spinning) $("slResult").classList.add("hidden");
-}
-async function spin(exclude) {
-  let ids = slIds(); if (exclude) { ids = ids.filter(x => x !== exclude); await setSL(ids); }
-  if (ids.length < 1 || spinning) return;
-  const win = ids[Math.floor(Math.random() * ids.length)];
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches && ids.length > 1) {
-    spinning = true; $("spinBtn").disabled = true; $("slResult").classList.add("hidden");
-    await new Promise(r => setTimeout(r, 60));
-    const els = () => [...document.querySelectorAll(".sli")];
-    els().forEach(e => e.classList.remove("win"));
-    const winIdx = Math.max(0, els().findIndex(e => e.dataset.sli === win));
-    const laps = ids.length > 12 ? 1 : 2, total = ids.length * laps + winIdx; let i = 0, delay = Math.max(25, 900 / total);
-    await new Promise(res => { const step = () => { const list = els(); list.forEach(e => e.classList.remove("hot")); if (list.length) list[i % list.length].classList.add("hot"); if (i >= total) return res(); i++; if (i > total - 4) delay *= 1.35; setTimeout(step, delay); }; step(); });
-    document.querySelectorAll(".sli").forEach(e => e.classList.remove("hot"));
-    spinning = false;
-  }
-  await api.updateGroup(S.gid, { lastPick: { id: win, by: S.uid, at: Date.now() } });
-  render();
-}
-$("spinBtn").onclick = () => spin();
-$("slClear").onclick = async () => { if (confirm("Clear the whole shortlist?")) await api.updateGroup(S.gid, { shortlist: [], lastPick: DEL }); };
-$("slList").addEventListener("click", e => { const x = e.target.closest("[data-slx]"); if (x) { e.stopPropagation(); toggleSL(x.dataset.slx); } else { const c = e.target.closest("[data-sli]"); if (c) openGame(c.dataset.sli); } });
-$("slResult").addEventListener("click", e => { if (e.target.id === "slDrop") spin(S.group.lastPick?.id); });
-$("addShown").onclick = () => { const shown = filtered().map(g => g.id); if (shown.length > 40 && !confirm(`Add all ${shown.length} games? Filtering first keeps the shortlist short.`)) return; setSL([...slIds(), ...shown]); toast(`Added ${shown.length} to the shortlist`); };
-
-// ---------- quick pick ----------
-function roll() {
-  const arr = filtered();
-  if (!arr.length) { $("pick").innerHTML = `<p style="margin:0">Nothing fits. Loosen the filters.</p>`; $("pick").classList.remove("hidden"); return; }
-  const top = ui.crew.size ? arr.slice(0, Math.max(3, Math.min(10, arr.length))) : arr;
-  const g = top[Math.floor(Math.random() * top.length)];
-  $("pick").innerHTML = `${coverHtml(g)}<div class="grow"><div class="small muted">${ui.crew.size ? "Best-match pick for " + [...ui.crew].map(c => esc(nameOf(c))).join(", ") : "Random pick from the board"}</div><h3>${esc(g.name)}</h3></div>
-    <div class="row"><button class="btn" data-g="${esc(g.id)}">Open</button><button class="btn" id="reroll">Try another</button></div>`;
-  $("pick").classList.remove("hidden");
-}
-
-// ---------- events ----------
-document.addEventListener("click", e => {
-  const act = e.target.closest("[data-act]"); if (act && act.dataset.act === "addgame") return openAddGame(true);
-  const sl = e.target.closest("[data-sl]");
-  if (sl && !$("dlg").contains(sl)) { toggleSL(sl.dataset.sl); return; }
-  const mf = e.target.closest("[data-mf]"); if (mf) { ui.mineFilter = mf.dataset.mf; render(); return; }
-  const mg = e.target.closest("[data-mine]"); if (mg) { openMineGame(mg.dataset.mine); return; }
-  const t = e.target.closest("[data-g],[data-crew],[data-tag],[data-lu]");
-  if (!t || $("dlg").contains(t)) return;
-  if ($("pop").contains(t) && !t.dataset.g) return;
-  if (t.dataset.g) { if ($("pop").open) $("pop").close(); openGame(t.dataset.g); }
-  else if (t.dataset.crew) { const c = t.dataset.crew; ui.crew.has(c) ? ui.crew.delete(c) : ui.crew.add(c); render(); }
-  else if (t.dataset.tag) { const c = t.dataset.tag; ui.tags.has(c) ? ui.tags.delete(c) : ui.tags.add(c); ui.limit = PAGE; render(); }
-  else if (t.dataset.lu) openLineup(t.dataset.lu);
-});
-document.addEventListener("keydown", e => {
-  if ((e.key === "Enter" || e.key === " ") && e.target.classList?.contains("card")) {
-    e.preventDefault(); if (e.target.dataset.g) openGame(e.target.dataset.g); else if (e.target.dataset.mine) openMineGame(e.target.dataset.mine);
-  }
-});
-$("pick").addEventListener("click", e => { if (e.target.id === "reroll") roll(); });
-$("rollBtn").onclick = roll;
-$("tDis").onclick = () => { ui.hideDis = !ui.hideDis; render(); };
-$("tOwn").onclick = () => { ui.allOwn = !ui.allOwn; render(); };
-["q", "fCrewList", "fWho", "fStatus", "fMode", "sort"].forEach(id => $(id).addEventListener("input", () => { ui.limit = PAGE; render(); }));
-$("mq").addEventListener("input", render);
-$("moreBtn").onclick = () => { ui.limit += PAGE; render(); };
-$("clearBtn").onclick = () => { ["q", "fCrewList", "fWho", "fStatus", "fMode"].forEach(id => $(id).value = ""); $("sort").value = "best"; ui.tags.clear(); ui.crew.clear(); ui.limit = PAGE; $("pick").classList.add("hidden"); render(); };
-$("gSel").onchange = () => { const v = $("gSel").value; if (v === "__new") { $("gSel").value = S.gid || ""; openNewGroup(); } else if (v) { selectGroup(v); if (S.view !== "board" && S.view !== "shortlist") location.hash = "board"; } };
-$("gSetBtn").onclick = openGroupSettings;
-$("ngBtn1").onclick = openNewGroup;
+const pop = (html, noClose) => { $("popBody").innerHTML = html + (noClose ? "" : `<div class="row" style="justify-content:flex-end"><button class="btn ghost" data-close>Close</button></div>`); if (!$("pop").open) $("pop").showModal(); };
+$("pop").addEventListener("click", e => { if (e.target.closest("[data-close]")) $("pop").close(); if (e.target === $("pop")) $("pop").close(); });
+$("dlg").addEventListener("click", e => { if (e.target === $("dlg")) $("dlg").close(); });
 $("meBtn").onclick = openMe;
 
-// ================= onboarding =================
-function onboard(step) {
-  const bar = n => `<div class="steps">${[1, 2, 3].map(i => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</div>`;
-  if (step === 1) {
-    pop(`${bar(1)}<h2>Welcome! What should friends call you?</h2>
-      <label class="f">Display name<input type="text" id="obName" value="${esc(S.profile.name)}" maxlength="30"></label>
-      <div class="row" style="justify-content:flex-end"><button class="btn pri" id="obNext">Continue</button></div>`, true);
-    $("obNext").onclick = async () => { const n = $("obName").value.trim().slice(0, 30) || S.profile.name; await api.saveUser(S.uid, { name: n }); await api.setCode(S.profile.code, { uid: S.uid, name: n }); S.profile.name = n; onboard(2); };
-  } else if (step === 2) {
-    openImport(() => onboard(3));
-    $("popBody").insertAdjacentHTML("afterbegin", bar(2));
-    $("popBody").querySelector("h2").textContent = "Bring in your games";
-  } else {
-    pop(`${bar(3)}<h2>Play with friends</h2>
-      <p class="muted" style="margin:0">Share your friend code, or enter a friend's code. Then make a group so you can see everyone's games together.</p>
-      <div><div class="small muted">Your friend code</div><div class="code">${esc(S.profile.code)}</div></div>
-      <div class="row"><input type="text" id="obCode" placeholder="Friend's code" maxlength="6" style="text-transform:uppercase" class="grow" autocomplete="off"><button class="btn" id="obSend">Send request</button></div>
-      <div class="msg" id="obMsg"></div>
-      <div class="row" style="justify-content:flex-end"><button class="btn ghost" id="obDone">Finish</button><button class="btn pri" id="obGroup">Create a group</button></div>`, true);
-    const finish = async () => { await api.saveUser(S.uid, { onboarded: true }); };
-    $("obSend").onclick = async () => { if (await sendRequest($("obCode").value, $("obMsg"))) { $("obCode").value = ""; $("obMsg").textContent = "Request sent. You can add more."; } };
-    $("obDone").onclick = async () => { await finish(); $("pop").close(); };
-    $("obGroup").onclick = async () => { await finish(); openNewGroup(); };
-  }
-}
+// ================= global clicks =================
+document.addEventListener("click", e => {
+  const pl = e.target.closest("[data-play]"); if (pl) { e.preventDefault(); startPlay(pl.dataset.play); return; }
+  const sl = e.target.closest("[data-slt]"); if (sl && !$("dlg").contains(sl)) { e.stopPropagation(); toggleSL(sl.dataset.slt); return; }
+  const g = e.target.closest("[data-g]"); if (g && !$("dlg").contains(g)) { e.preventDefault(); openGame(g.dataset.g, S.play || { mode: "me" }); }
+});
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList?.contains("card")) { e.preventDefault(); e.target.click(); } });
 
 // ================= boot =================
-let unUser = [];
 if (!api) { $("gateBox").innerHTML = `<h1>Not connected</h1><p class="muted">The Firebase settings in index.html are empty.</p>`; throw new Error("No Firebase config"); }
 if (api.fake) $("demoNote").classList.remove("hidden");
-const gateLogo = $("top").querySelector(".logo").outerHTML;
+const logoHtml = document.querySelector(".logo").outerHTML;
+let unBoot = [];
 api.onAuth(async u => {
-  unUser.forEach(f => f && f()); unUser = [];
+  unBoot.forEach(f => f && f()); unBoot = [];
   if (!u) {
-    S.uid = null; selectGroup(null);
-    $("gateBox").innerHTML = `${gateLogo}<h1>Decide what to play, together</h1>
-      <div class="feat"><div>Track the games you own and how much you've played them</div><div>See which friends want to play what, and with who</div><div>Filter by who's online tonight and let the board pick</div></div>` +
-      (api.fake ? `<input type="text" id="gName" placeholder="Your name (demo account)" style="width:100%"><button class="btn pri" id="gIn" style="width:100%">Start demo</button>`
-        : `<button class="btn pri" id="gIn" style="width:100%;min-height:44px"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#fff" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#fff" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.1 5.5c4.2-3.9 7.2-9.6 7.2-17z" opacity=".85"/><path fill="#fff" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z" opacity=".7"/><path fill="#fff" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.1-5.5c-2.2 1.5-5 2.3-8.8 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z" opacity=".55"/></svg>Continue with Google</button>`) +
-      `<p class="small muted" style="margin:0">Free. Your friends can sign in the same way.</p>`;
+    S.uid = null;
+    $("gateBox").innerHTML = `${logoHtml}<h1>Decide what to play, together</h1>
+      <div class="feat"><div>Add your games in seconds, straight from Steam</div><div>Group up with friends, even ones without an account</div><div>Pick a mood and let it choose tonight's game</div></div>` +
+      (api.fake ? `<input type="text" id="gNm" placeholder="Your name (demo)" style="width:100%"><button class="btn pri lg" id="gIn" style="width:100%">Start demo</button>` : `<button class="btn pri lg" id="gIn" style="width:100%">Continue with Google</button>`) +
+      `<p class="small muted">Free. Your friends sign in the same way.</p><p class="msg" id="gMsg"></p>`;
     $("gate").classList.remove("hidden");
-    $("gIn").onclick = () => Promise.resolve(api.signIn(api.fake ? ($("gName").value.trim() || "Player") : undefined)).catch(e => { $("gateBox").insertAdjacentHTML("beforeend", `<p class="msg">${esc(e.message)}</p>`); });
+    $("gIn").onclick = () => Promise.resolve(api.signIn(api.fake ? ($("gNm").value.trim() || "Player") : undefined)).catch(e => { $("gMsg").textContent = e.code === "auth/unauthorized-domain" ? "This website address isn't allowed to sign in yet. Add it in Firebase under Authentication > Settings > Authorized domains." : e.message; });
     return;
   }
   S.uid = u.uid;
   let prof = await api.getUser(u.uid), isNew = false;
   if (!prof || !prof.code) {
     let code; for (let i = 0; i < 6; i++) { code = newCode(); if (!(await api.getCode(code))) break; }
-    prof = { name: (prof && prof.name) || u.name.split(" ")[0].slice(0, 30), code, created: Date.now(), onboarded: false };
+    prof = Object.assign({}, prof || {}, { name: (prof && prof.name) || u.name.split(" ")[0].slice(0, 30), code, created: Date.now() });
     await api.saveUser(u.uid, prof); await api.setCode(code, { uid: u.uid, name: prof.name }); isNew = true;
   }
   S.profile = prof; S.users[u.uid] = prof;
   $("gate").classList.add("hidden");
-  memberSubs[u.uid] = [
-    api.listenUser(u.uid, d => { if (d) { S.profile = d; S.users[u.uid] = d; } render(); }),
-    api.listenLib(u.uid, d => { S.libs[u.uid] = d; render(); })
-  ];
-  unUser.push(api.listenFriends(u.uid, d => {
+  watchUser(u.uid); watchLib(u.uid);
+  unBoot.push(api.listenFriends(u.uid, d => {
     S.friends = d;
-    Object.values(d).forEach(f => f.users.forEach(x => { if (x !== S.uid && !S.users[x]) api.getUser(x).then(p => { if (p) { S.users[x] = p; render(); } }); }));
+    Object.values(d).forEach(f => f.users.forEach(x => { if (x !== S.uid) { watchUser(x); if (f.status === "accepted") watchLib(x); } }));
     render();
   }));
-  let first = true;
-  unUser.push(api.listenGroups(u.uid, d => {
+  unBoot.push(api.listenMyGuests(u.uid, d => { S.myGuests = d; Object.entries(d).forEach(([id, g]) => { S.guests[id] = g; watchGuest(id); }); render(); }));
+  unBoot.push(api.listenLinked(u.uid, d => { claimGuests(d); }));
+  unBoot.push(api.listenGroups(u.uid, d => {
     S.groups = d;
-    if (first) { first = false; let last = null; try { last = localStorage.getItem("gmb_group"); } catch (e) {} selectGroup(d[last] ? last : Object.keys(d)[0] || null); }
-    else if (!S.gid && Object.keys(d).length) selectGroup(Object.keys(d)[0]);
-    else if (S.gid && !d[S.gid]) selectGroup(Object.keys(d)[0] || null);
+    Object.entries(d).forEach(([gid, g]) => { watchGroupGames(gid); g.members.forEach(m => { watchUser(m); watchLib(m); }); (g.guests || []).forEach(watchGuest); });
     render();
   }));
-  setView(location.hash.slice(1) || "board");
-  if (isNew || prof.onboarded === false) onboard(1);
+  setView(location.hash.slice(1) || "play");
+  if (isNew) {
+    pop(`<h2>Welcome! What should friends call you?</h2><label class="f">Display name<input type="text" id="obName" value="${esc(prof.name)}" maxlength="30"></label>
+      <p class="small muted">Next, add your games. Importing from Steam is the fastest way.</p><div class="row" style="justify-content:flex-end"><button class="btn pri" id="obGo">Continue</button></div>`, true);
+    $("obGo").onclick = async () => { const n = $("obName").value.trim().slice(0, 30) || prof.name; await api.saveUser(u.uid, { name: n }); await api.setCode(prof.code, { uid: u.uid, name: n }); $("pop").close(); location.hash = "games"; };
+  }
 });
 }
 </script>
