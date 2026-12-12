@@ -423,6 +423,11 @@ const steam = {
     const key = "a:" + id; if (this.cache.has(key)) return this.cache.get(key);
     try { const r = await fetch(`${this.base}/app?id=${encodeURIComponent(id)}`); if (!r.ok) return null; const d = await r.json(); if (d.error) return null; this.cache.set(key, d); return d; } catch (e) { return null; }
   },
+  async players(id, name) {
+    if (!this.ok) return null;
+    const key = "p:" + id + ":" + name; if (this.cache.has(key)) return this.cache.get(key);
+    try { const r = await fetch(`${this.base}/players?id=${encodeURIComponent(id || "")}&name=${encodeURIComponent(name || "")}`); if (!r.ok) return null; const d = await r.json(); this.cache.set(key, d); return d; } catch (e) { return null; }
+  },
   async owned(user) {
     const r = await fetch(`${this.base}/owned?user=${encodeURIComponent(user)}`);
     let j = {}; try { j = await r.json(); } catch (e) {}
@@ -441,20 +446,80 @@ function steamMeta(d) {
   (d.genres || []).forEach(g => { if (TAGMAP[g]) t.add(TAGMAP[g]); });
   if (d.free) t.add("Free");
   const v = d.video || {};
-  const out = { tags: [...t], video: v.mp4 || v.webm || "", poster: v.poster || "", desc: String(d.desc || "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&amp;/g, "&").slice(0, 400), enriched: true };
+  const out = { img: d.header || "", tags: [...t], video: v.mp4 || v.webm || "", poster: v.poster || "", desc: String(d.desc || "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&amp;/g, "&").slice(0, 400), enriched: true };
   if (t.has("Single-player")) out.maxp = 1;
   return out;
 }
 const capsule = appid => appid ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${encodeURIComponent(appid)}/capsule_sm_120.jpg` : "";
 const header = appid => appid ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${encodeURIComponent(appid)}/header.jpg` : "";
 function catalogFor(name, appid, meta) {
-  return api.putCatalog(slug(name), Object.assign({ name, lname: name.toLowerCase(), appid: appid || "", updated: Date.now() }, meta ? { tags: meta.tags, video: meta.video, poster: meta.poster, desc: meta.desc } : {}));
+  const extra = {}; if (meta) ["tags", "video", "poster", "desc", "img", "maxp"].forEach(f => { if (meta[f]) extra[f] = meta[f]; });
+  return api.putCatalog(slug(name), Object.assign({ name, lname: name.toLowerCase(), appid: appid || "", updated: Date.now() }, extra));
 }
+
+// ================= background fixer =================
+// Looks up missing cover art, Steam IDs and max players, one game at a time, and saves what it finds
+// to every copy this person may edit plus the shared catalog (so it only happens once per game).
+const fixQ = [], fixSeen = new Set(), imgTried = new Set(); let fixBusy = false;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function queueFix(keys, front) {
+  for (const k of keys) {
+    const m = S.meta[k]; if (!m || fixSeen.has(k)) continue;
+    if (m.appid && m.img && m.maxp) continue;
+    fixSeen.add(k); front ? fixQ.unshift(k) : fixQ.push(k);
+  }
+  runFix();
+}
+async function runFix() {
+  if (fixBusy || !steam.ok) return; fixBusy = true;
+  while (fixQ.length) { const k = fixQ.shift(); try { await fixOne(k); } catch (e) { console.warn("fix", k, e); } await sleep(250); }
+  fixBusy = false;
+}
+async function fixOne(k) {
+  const m = S.meta[k]; if (!m) return;
+  const out = {}; let pchk = false;
+  const cat = await api.getCatalog(k);
+  if (cat) { if (cat.appid && !m.appid) out.appid = cat.appid; if (cat.img && !m.img) out.img = cat.img; if (cat.maxp && !m.maxp) out.maxp = cat.maxp; pchk = !!cat.pchk; }
+  let appid = m.appid || out.appid;
+  if (!appid) {
+    const res = await steam.search(m.name), kk = slug(m.name), flat = x => slug(x).replace(/_/g, "");
+    const hit = res.find(r => slug(r.name) === kk) || res.find(r => flat(r.name) === flat(m.name));
+    if (hit) appid = out.appid = hit.appid;
+  }
+  if (appid && !m.img && !out.img) {
+    imgTried.add(k);
+    const d = await steam.details(appid);
+    if (d) { if (d.header) out.img = d.header; if (!m.enriched) { const sm = steamMeta(d); if (!sm.img) delete sm.img; if (out.maxp) delete sm.maxp; Object.assign(out, sm); } }
+  }
+  if (!m.maxp && !out.maxp && !pchk) {
+    const pl = await steam.players(appid, m.name);
+    if (pl && !pl.error) { pchk = true; if (pl.maxp) out.maxp = pl.maxp; }
+  }
+  if (!Object.keys(out).length && !pchk) return;
+  S.fix[k] = Object.assign(S.fix[k] || {}, out);
+  const w = [];
+  if (Object.keys(out).length) {
+    Object.entries(S.libs).forEach(([who, l]) => { if (l && l[k] && canEditPerson(who)) w.push(api.setLib(who, k, out)); });
+    Object.entries(S.ggames).forEach(([gid, gg]) => { if (gg && gg[k]) w.push(api.setGroupGame(gid, k, out)); });
+  }
+  const c = { name: m.name, lname: m.name.toLowerCase(), appid: appid || "", updated: Date.now() };
+  ["img", "maxp", "tags", "video", "poster", "desc"].forEach(f => { if (out[f]) c[f] = out[f]; });
+  if (pchk) c.pchk = 1;
+  w.push(api.putCatalog(k, c));
+  await Promise.all(w);
+  render();
+}
+window.gmbCoverFail = (el, k) => {
+  const box = el.parentNode; el.remove();
+  const m = S.meta[k]; if (!m || imgTried.has(k)) return;
+  if (m.img && el.getAttribute("src") === m.img) return;
+  fixSeen.delete(k); m.img = ""; queueFix([k], true);
+};
 
 // ================= state =================
 const S = {
   uid: null, profile: null, users: {}, friends: {}, myGuests: {}, guests: {}, groups: {}, ggames: {}, libs: {},
-  meta: {}, catMax: {}, view: "play", play: null, openGroup: null, gamesWho: null
+  meta: {}, catMax: {}, fix: {}, view: "play", play: null, openGroup: null, gamesWho: null
 };
 const ui = { tonight: null, tags: new Set(), hideDis: true, allOwn: false, fit: true, state: "", q: "", sort: "best", limit: PAGE,
   gFilter: "", gq: "", gSort: "name", select: false, picked: new Set(), localSL: [] };
@@ -482,6 +547,7 @@ function buildMeta() {
     const m = M[k] ||= { id: k, name: d.name, appid: "", tags: [], video: "", poster: "", desc: "", trailer: "", enriched: false, added: 0, maxp: 0 };
     if (d.maxp && (!m.maxp || d.maxpSet)) m.maxp = d.maxp;
     if (!m.appid && d.appid) m.appid = d.appid;
+    if (!m.img && d.img) m.img = d.img;
     if (!m.video && d.video) { m.video = d.video; m.poster = d.poster || ""; }
     if (!m.desc && d.desc) m.desc = d.desc;
     if (!m.trailer && d.trailer) m.trailer = d.trailer;
@@ -492,10 +558,13 @@ function buildMeta() {
   Object.values(S.libs).forEach(l => Object.entries(l || {}).forEach(([k, d]) => take(k, d)));
   Object.values(S.ggames).forEach(gg => Object.entries(gg || {}).forEach(([k, d]) => take(k, d)));
   Object.entries(S.catMax).forEach(([k, n]) => { if (M[k] && !M[k].maxp) M[k].maxp = n; });
+  Object.entries(S.fix).forEach(([k, f]) => { const m = M[k]; if (!m) return;
+    if (!m.appid && f.appid) m.appid = f.appid; if (!m.img && f.img) m.img = f.img; if (!m.maxp && f.maxp) m.maxp = f.maxp;
+    if (!m.enriched && f.enriched) { m.enriched = true; if (!m.desc) m.desc = f.desc || ""; if (!m.video) { m.video = f.video || ""; m.poster = f.poster || ""; } (f.tags || []).forEach(t => { if (!m.tags.includes(t)) m.tags.push(t); }); } });
   S.meta = M;
 }
-const coverUrl = g => g.cover || header(g.appid);
-const coverHtml = g => { const u = coverUrl(g); return `<div class="cv"><i>${esc(g.name)}</i>${u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</div>`; };
+const coverUrl = g => g.img || g.cover || header(g.appid);
+const coverHtml = g => { const u = coverUrl(g), k = g.id ? slug(g.id) : ""; return `<div class="cv"><i>${esc(g.name)}</i>${u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="window.gmbCoverFail&&gmbCoverFail(this,'${k}')">` : ""}</div>`; };
 const ytId = u => { const m = String(u || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : ""; };
 
 let rq = 0; const render = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; draw(); }); };
@@ -511,6 +580,7 @@ function setView(v) {
   const [base, arg] = String(v || "").split("-");
   if (!["play", "games", "groups", "people"].includes(base)) { location.hash = "play"; return; }
   S.view = base;
+  if (base === "games") { if (!S.keepWho) { S.gamesWho = null; ui.picked.clear(); ui.select = false; } S.keepWho = false; }
   if (base === "groups") S.openGroup = arg && S.groups[arg] ? arg : (arg ? arg : null);
   render(); window.scrollTo(0, 0);
 }
@@ -533,6 +603,8 @@ function draw() {
   if (S.view === "groups") drawGroups();
   if (S.view === "people") drawPeople();
   if ($("dlg").open && openCtx) refreshGame();
+  const vis = [...document.querySelectorAll("[data-g],[data-lib],[data-gg]")].map(e => e.dataset.g || e.dataset.lib || e.dataset.gg);
+  queueFix(vis, false); setTimeout(() => queueFix(Object.keys(S.meta), false), 3000);
 }
 
 // keep focus/caret in text inputs across re-renders
@@ -702,8 +774,11 @@ function refreshGame(force) {
     <div class="row" style="align-items:flex-start"><h2 class="grow">${esc(g.name)}</h2>${playCtxActive() ? `<button class="btn sm ${slOn ? "pri" : ""}" data-slt="${esc(k)}">${slOn ? "✓ Shortlisted" : "+ Shortlist"}</button>` : ""}</div>
     ${g.desc ? `<p class="muted">${esc(g.desc)}</p>` : ""}
     ${g.tags.length ? `<div class="tags">${g.tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
-    <div class="row small"><span>👥 ${g.maxp ? esc(playersTxt(g.maxp)) : `<span class="muted">Max players not set</span>`}</span><button class="btn sm ghost" id="mpEdit">${g.maxp ? "Change" : "Set max players"}</button>
-      <span id="mpBox" class="row hidden"><input type="number" id="mpIn" min="1" max="999" value="${g.maxp || ""}" style="width:90px;min-height:34px" aria-label="Max players"><button class="btn sm pri" id="mpSave">Save</button><span class="muted">Shared with everyone on the site</span></span></div>
+    <div class="row" style="background:var(--s2);border-radius:10px;padding:8px 12px;gap:10px">
+      <span style="font-size:18px">👥</span><b class="small">Max players</b>
+      <input type="number" id="mpIn" min="1" max="999" value="${g.maxp || ""}" placeholder="?" style="width:84px;min-height:34px" aria-label="Max players">
+      <button class="btn sm" id="mpSave">Save</button>
+      <span class="small muted grow">${g.maxp ? esc(playersTxt(g.maxp)) + (S.fix[k]?.maxp && !entry(me, k)?.maxpSet ? " · filled in automatically" : "") : "Not known yet. Type it in and it's shared with everyone."}</span></div>
     <div class="row">${g.appid ? `<a class="btn sm" href="https://store.steampowered.com/app/${esc(g.appid)}" target="_blank" rel="noopener">Steam page ↗</a>` : `<a class="btn sm" href="https://store.steampowered.com/search/?term=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Find on Steam ↗</a>`}
       <a class="btn sm" href="https://www.youtube.com/results?search_query=${encodeURIComponent(g.name + " trailer")}" target="_blank" rel="noopener">YouTube trailers ↗</a></div>
     <div class="you">
@@ -723,7 +798,6 @@ function refreshGame(force) {
     <div class="row" style="justify-content:flex-end"><button class="btn pri lg" id="gPlay">▶ Let's play this</button></div>`;
   const B = box;
   const save = patch => setEntry(me, k, patch);
-  $("mpEdit").onclick = () => { $("mpBox").classList.toggle("hidden"); $("mpIn").focus(); };
   $("mpSave").onclick = async () => { await setMaxPlayers(k, $("mpIn").value); toast("Max players saved"); refreshGame(true); };
   $("mpIn").onkeydown = e => { if (e.key === "Enter") $("mpSave").click(); };
   if ($("gS")) { $("gS").onchange = () => save({ s: $("gS").value, sAuto: false }); $("gM").onchange = () => save({ m: $("gM").value }); $("gW").onclick = () => save({ want: !p.want }); $("gO").onchange = () => save({ own: $("gO").checked }); }
@@ -733,7 +807,7 @@ function refreshGame(force) {
     const prev = clone(entry(me, k)); await api.delLib(me, k); $("dlg").close(); markRemoved(me, [prev], true);
     toast(`Removed ${g.name}`, () => { api.setLib(me, k, prev); markRemoved(me, [prev], false); });
   };
-  if ($("gGrpAdd")) $("gGrpAdd").onclick = () => api.setGroupGame(ctx.gid, k, { name: g.name, appid: g.appid || "", tags: g.tags, video: g.video, poster: g.poster, desc: g.desc, enriched: g.enriched, maxp: g.maxp || 0, added: Date.now(), addedBy: S.uid }).then(() => toast("Added to group"));
+  if ($("gGrpAdd")) $("gGrpAdd").onclick = () => addToGroup(ctx.gid, [{ name: g.name, appid: g.appid || "" }]);
   if ($("gGrpRm")) $("gGrpRm").onclick = () => api.delGroupGame(ctx.gid, k).then(() => toast("Removed from group"));
   if ($("eDet")) {
     $("eDet").addEventListener("toggle", e => { editOpen = e.target.open; });
@@ -946,8 +1020,9 @@ function drawGames() {
   v.innerHTML = `<div class="ph"><div class="grow"><h1>${isMe ? "My games" : `${esc(nameOf(who))}'s games`}</h1><p>${isMe ? "Your games and how much you've played them." : `${esc(nameOf(who))} doesn't have an account, so you keep their list.`}</p></div>
       ${guests.length ? `<select id="gWho" aria-label="Whose games">${[[S.uid, "My games"], ...guests.map(g => [g.id, g.name + "'s games"])].map(([k, l]) => `<option value="${esc(k)}" ${k === who ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>` : ""}
       ${sid ? `<button class="btn" id="upPt">↻ Update playtimes</button>` : ""}${list.length && !isMe ? `<button class="btn" id="expL">Export list</button>` : ""}</div>
-    <div class="addbar">
-      <div class="combo">${searchIcon}<input type="text" id="gSearch" placeholder="Search for a game to add…" aria-label="Search for a game to add"><div class="sugs hidden" id="gSug"></div></div>
+    ${!isMe ? `<div class="row" style="background:rgba(245,185,66,.12);border:1px solid var(--warn);border-radius:10px;padding:10px 14px;margin-bottom:12px"><span class="grow">✏️ You're editing <b>${esc(nameOf(who))}'s</b> games, not your own.</span><button class="btn sm" id="backMine">Back to my games</button></div>` : ""}
+    <div class="addbar" ${!isMe ? 'style="border-color:var(--warn)"' : ""}>
+      <div class="combo">${searchIcon}<input type="text" id="gSearch" placeholder="${isMe ? "Search for a game to add…" : `Search for a game to add to ${esc(nameOf(who))}'s list…`}" aria-label="Search for a game to add"><div class="sugs hidden" id="gSug"></div></div>
       <button class="btn" id="stImp">Import from Steam</button><button class="btn" id="pasteImp">Paste a list</button>
     </div>
     ${list.length ? `<div class="row" style="margin:16px 0 12px">
@@ -974,6 +1049,7 @@ function drawGames() {
   });
   attachSearch($("gSearch"), $("gSug"), { onPick: g => addGame(who, g), has: k => !!(S.libs[who] || {})[k], hasLabel: "Already in the list", ctx: () => ({ mode: "lib", who }) });
   if ($("gWho")) $("gWho").onchange = e => { S.gamesWho = e.target.value; ui.picked.clear(); ui.select = false; render(); };
+  if ($("backMine")) $("backMine").onclick = () => { S.gamesWho = null; ui.picked.clear(); ui.select = false; render(); };
   $("stImp").onclick = () => steamImport(who); if ($("stImp2")) $("stImp2").onclick = () => steamImport(who);
   if ($("upPt")) $("upPt").onclick = () => updatePlaytimes(who);
   if ($("expL")) $("expL").onclick = () => exportPop(who);
@@ -1203,7 +1279,7 @@ function drawGroup(gid) {
     <div class="sec"><h2>Games</h2>
       <div class="addbar"><div class="combo">${searchIcon}<input type="text" id="grSearch" placeholder="Search for a game to add to this group…"><div class="sugs hidden" id="grSug"></div></div><button class="btn" id="grPick">Add from members' games</button></div>
       <label class="row small" style="gap:8px;margin:12px 0"><input type="checkbox" id="grAll" ${g.allGames ? "checked" : ""}> Also include every game anyone in the group has${g.allGames ? "" : ` <span class="muted">(off: only the games listed here)</span>`}</label>
-      ${keys.length ? `<div class="grid">${keys.map(k => { const m = S.meta[k], holders = pp.filter(p => inLib(p, k)); return `<div class="card" role="button" tabindex="0" data-gg="${esc(k)}">${coverHtml(m)}<button class="slbtn" data-ggrm="${esc(k)}" title="Remove from group">✕</button><div class="bd"><h3>${esc(m.name)}</h3><div class="who"><span class="avs">${holders.slice(0, 6).map(c => avatar(c, nameOf(c), "sm")).join("")}</span>${holders.length}/${pp.length} have it</div></div></div>`; }).join("")}</div>`
+      ${keys.length ? `<div class="grid">${keys.map(k => { const m = S.meta[k], holders = pp.filter(p => inLib(p, k)); return `<div class="card" role="button" tabindex="0" data-gg="${esc(k)}">${coverHtml(m)}<button class="slbtn" data-ggrm="${esc(k)}" title="Remove from group">✕</button><div class="bd"><h3>${esc(m.name)}</h3>${dislikedBy(gid, k).length ? `<div class="small" style="color:var(--bad)">👎 ${esc(dislikedBy(gid, k).map(nameOf).join(", "))}</div>` : ""}<div class="who"><span class="avs">${holders.slice(0, 6).map(c => avatar(c, nameOf(c), "sm")).join("")}</span>${holders.length}/${pp.length} have it${m.maxp ? ` · 👥 ${m.maxp}` : ""}</div></div></div>`; }).join("")}</div>`
       : `<div class="panel empty"><h2>No games in this group yet</h2><p>Search above, or pick from the games your members already have.</p><button class="btn pri" id="grPick2">Add from members' games</button></div>`}</div>`;
   });
   attachSearch($("grSearch"), $("grSug"), { onPick: m => addToGroup(gid, [m]), has: k => !!gg[k], hasLabel: "Already in this group", ctx: () => ({ mode: "group", gid }) });
@@ -1220,9 +1296,12 @@ function drawGroup(gid) {
   v.querySelectorAll("[data-gg]").forEach(c => c.onclick = e => { if (e.target.closest("[data-ggrm]")) return; openGame(c.dataset.gg, { mode: "group", gid }); });
   v.querySelectorAll("[data-ggrm]").forEach(b => b.onclick = async e => { e.stopPropagation(); const k = b.dataset.ggrm, prev = clone(gg[k]); await api.delGroupGame(gid, k); toast(`Removed ${prev.name} from the group`, () => api.setGroupGame(gid, k, prev)); });
 }
+function dislikedBy(gid, k) { const g = S.groups[gid]; return g ? groupPeople(g).filter(p => pOf(p, k).s === "dislike") : []; }
 async function addToGroup(gid, games) {
   const now = Date.now();
-  const ops = games.map(m => { const k = slug(m.name), meta = S.meta[k] || {}; return { t: "ggame", gid, k, d: { name: m.name, appid: m.appid || meta.appid || "", tags: meta.tags || [], video: meta.video || "", poster: meta.poster || "", desc: meta.desc || "", enriched: !!meta.enriched, added: now, addedBy: S.uid } }; });
+  const bad = games.map(m => [m.name, dislikedBy(gid, slug(m.name))]).filter(x => x[1].length);
+  if (bad.length && !confirm(`${bad.length === 1 ? "This game is" : "Some of these games are"} disliked by someone in ${S.groups[gid].name}:\n\n${bad.slice(0, 10).map(([n, ps]) => `• ${n}: disliked by ${ps.map(nameOf).join(", ")}`).join("\n")}${bad.length > 10 ? `\n…and ${bad.length - 10} more` : ""}\n\nAdd ${games.length === 1 ? "it" : "them"} anyway?`)) return false;
+  const ops = games.map(m => { const k = slug(m.name), meta = S.meta[k] || {}; return { t: "ggame", gid, k, d: { name: m.name, appid: m.appid || meta.appid || "", img: meta.img || "", tags: meta.tags || [], video: meta.video || "", poster: meta.poster || "", desc: meta.desc || "", enriched: !!meta.enriched, maxp: meta.maxp || 0, added: now, addedBy: S.uid } }; });
   await api.batch(ops);
   toast(games.length === 1 ? `Added ${games[0].name} to the group` : `Added ${games.length} games to the group`);
   games.forEach(m => { if (!S.meta[slug(m.name)]?.enriched && m.appid) steam.details(m.appid).then(d => { if (d) { const meta = steamMeta(d); api.setGroupGame(gid, slug(m.name), meta); catalogFor(m.name, m.appid, meta); } }); });
@@ -1238,9 +1317,9 @@ function pickFromMembers(gid, fresh, tries = 0) {
   const pp = groupPeople(g), gg = S.ggames[gid] || {}, sel = new Set();
   const pool = {}; pp.forEach(p => Object.entries(lib(p)).forEach(([k, e]) => { if (!e || !e.name) return; (pool[k] ||= { k, name: e.name, appid: e.appid || "", who: [] }).who.push(p); }));
   const items = Object.values(pool).filter(x => !gg[x.k]).sort((a, b) => b.who.length - a.who.length || a.name.localeCompare(b.name));
-  const drawList = f => items.filter(x => !f || x.name.toLowerCase().includes(f)).map(x => `<label><input type="checkbox" data-pf="${esc(x.k)}" ${sel.has(x.k) ? "checked" : ""}>${x.appid ? `<img src="${esc(capsule(x.appid))}" alt="" onerror="this.style.visibility='hidden'">` : `<span class="noimg"></span>`}<span class="grow">${esc(x.name)}</span><span class="avs">${x.who.slice(0, 5).map(p => avatar(p, nameOf(p), "sm")).join("")}</span><small>${x.who.length}/${pp.length}</small></label>`).join("");
+  const drawList = f => items.filter(x => !f || x.name.toLowerCase().includes(f)).map(x => `<label><input type="checkbox" data-pf="${esc(x.k)}" ${sel.has(x.k) ? "checked" : ""}>${x.appid ? `<img src="${esc(capsule(x.appid))}" alt="" onerror="this.style.visibility='hidden'">` : `<span class="noimg"></span>`}<span class="grow">${esc(x.name)}${dislikedBy(gid, x.k).length ? `<br><small style="color:var(--bad)">👎 Disliked by ${esc(dislikedBy(gid, x.k).map(nameOf).join(", "))}</small>` : ""}</span><span class="avs">${x.who.slice(0, 5).map(p => avatar(p, nameOf(p), "sm")).join("")}</span><small>${x.who.length}/${pp.length}</small></label>`).join("");
   pop(`${fresh ? `<div class="steps"><i class="on"></i><i class="on"></i></div>` : ""}<h2>${fresh ? "Pick the games for this group" : "Add games from members"}</h2>
-    ${items.length ? `<p class="small muted">These are games people in the group already have. You can also search for any game on the group page.</p>
+    ${items.length ? `<p class="small muted">These are games people in the group already have. The quick-pick buttons skip games someone disliked. You can also search for any game on the group page.</p>
     <div class="row"><button class="btn sm" data-q="all">Everyone has it</button>${pp.length > 2 ? `<button class="btn sm" data-q="2">2+ people have it</button>` : ""}<button class="btn sm ghost" data-q="none">Clear</button><input type="text" id="pfq" placeholder="Filter" style="flex:1 1 140px;min-height:34px;font-size:14px"></div>
     <div class="rv" id="pfList">${drawList("")}</div>
     <div class="row" style="justify-content:flex-end"><span class="small muted grow" id="pfN">0 selected</span><button class="btn pri" id="pfGo">Add to group</button></div>`
@@ -1248,9 +1327,9 @@ function pickFromMembers(gid, fresh, tries = 0) {
   if (!items.length) return;
   const upd = () => { $("pfN").textContent = `${sel.size} selected`; };
   $("pfList").onchange = e => { const c = e.target.closest("[data-pf]"); if (c) { c.checked ? sel.add(c.dataset.pf) : sel.delete(c.dataset.pf); upd(); } };
-  $("popBody").querySelectorAll("[data-q]").forEach(b => b.onclick = () => { const q = b.dataset.q; if (q === "none") sel.clear(); else items.forEach(x => { if (q === "all" ? x.who.length === pp.length : x.who.length >= 2) sel.add(x.k); }); $("pfList").innerHTML = drawList($("pfq").value.toLowerCase()); upd(); });
+  $("popBody").querySelectorAll("[data-q]").forEach(b => b.onclick = () => { const q = b.dataset.q; if (q === "none") sel.clear(); else items.forEach(x => { if ((q === "all" ? x.who.length === pp.length : x.who.length >= 2) && !dislikedBy(gid, x.k).length) sel.add(x.k); }); $("pfList").innerHTML = drawList($("pfq").value.toLowerCase()); upd(); });
   $("pfq").oninput = e => { $("pfList").innerHTML = drawList(e.target.value.toLowerCase()); };
-  $("pfGo").onclick = async () => { if (!sel.size) return $("pop").close(); await addToGroup(gid, items.filter(x => sel.has(x.k))); $("pop").close(); };
+  $("pfGo").onclick = async () => { if (!sel.size) return $("pop").close(); if (await addToGroup(gid, items.filter(x => sel.has(x.k))) !== false) $("pop").close(); };
 }
 function groupSettings(gid) {
   const g = S.groups[gid], owner = g.owner === S.uid;
@@ -1291,7 +1370,7 @@ function drawPeople() {
   $("gName").onkeydown = e => { if (e.key === "Enter") $("gAddP").click(); };
   v.querySelectorAll("[data-acc]").forEach(b => b.onclick = async () => { await api.updateFriend(b.dataset.acc, { status: "accepted", ["names." + S.uid]: S.profile.name }); toast("Friend added"); });
   v.querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => { if (b.dataset.ask && !confirm("Remove this friend?")) return; await api.delFriend(b.dataset.rm); });
-  v.querySelectorAll("[data-gg]").forEach(b => b.onclick = () => { S.gamesWho = b.dataset.gg; location.hash = "games"; });
+  v.querySelectorAll("[data-gg]").forEach(b => b.onclick = () => { S.gamesWho = b.dataset.gg; S.keepWho = true; location.hash = "games"; });
   v.querySelectorAll("[data-rep]").forEach(b => b.onclick = () => replaceGuest(b.dataset.rep));
   v.querySelectorAll("[data-grm]").forEach(b => b.onclick = async () => {
     const id = b.dataset.grm, g = S.myGuests[id], n = Object.keys(S.libs[id] || {}).length;
@@ -1374,6 +1453,7 @@ document.addEventListener("click", e => {
   const g = e.target.closest("[data-g]"); if (g && !$("dlg").contains(g)) { e.preventDefault(); openGame(g.dataset.g, S.play || { mode: "me" }); }
 });
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList?.contains("card")) { e.preventDefault(); e.target.click(); } });
+document.querySelector('nav.tabs a[data-v="games"]').addEventListener("click", () => { if (S.view === "games" && S.gamesWho) { S.gamesWho = null; ui.picked.clear(); ui.select = false; render(); } });
 
 // ================= boot =================
 if (!api) { $("gateBox").innerHTML = `<h1>Not connected</h1><p class="muted">The Firebase settings in index.html are empty.</p>`; throw new Error("No Firebase config"); }
