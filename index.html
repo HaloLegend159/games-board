@@ -137,6 +137,16 @@ nav.tabs a.play.on{box-shadow:0 0 0 2px rgba(76,141,255,.35)}
 .sug .btn{min-height:30px;font-size:12.5px;padding:3px 10px}
 .sugnote{padding:8px 10px;font-size:13px;color:var(--dim)}
 .addbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:12px}
+.dd{position:relative;display:inline-block}
+.ddb{min-height:38px;font-size:14px}
+.dd.open .ddb{border-color:var(--acc)}
+.ddm{position:absolute;top:calc(100% + 4px);left:0;z-index:40;min-width:240px;background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 14px 40px rgba(0,0,0,.55);max-height:360px;overflow:auto}
+.ddm.right{left:auto;right:0}
+.ddm button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:7px 10px;font-size:14px;color:var(--ink)}
+.ddm button:hover,.ddm button:focus-visible{background:var(--s3)}
+.ddm button.on{color:var(--acc2);font-weight:600}
+.ddm small{display:block;color:var(--faint);font-size:12px;font-weight:400}
+.dfoot{position:sticky;bottom:0;z-index:2;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--s1);border-top:1px solid var(--line);padding:12px 20px}
 </style>
 
 <!-- ================= PLAY ================= -->
@@ -521,12 +531,14 @@ const S = {
   uid: null, profile: null, users: {}, friends: {}, myGuests: {}, guests: {}, groups: {}, ggames: {}, libs: {},
   meta: {}, catMax: {}, fix: {}, view: "play", play: null, openGroup: null, gamesWho: null
 };
-const ui = { tonight: null, tags: new Set(), hideDis: true, allOwn: false, fit: true, state: "", q: "", sort: "best", limit: PAGE,
+const ui = { menu: null, tonight: null, tags: new Set(), hideDis: true, allOwn: false, fit: true, state: "", q: "", sort: "best", limit: PAGE,
   gFilter: "", gq: "", gSort: "name", select: false, picked: new Set(), localSL: [] };
 const subs = {};
 const sub = (key, fn) => { if (!subs[key]) subs[key] = fn(); };
 
 // ---- people helpers ----
+const nowPlayingOf = u => { const d = S.users[u]; const np = d && d.nowPlaying; return np && !d.hideNow && Date.now() - np.at < 864e5 * 3 ? np : null; };
+const clearNow = () => api.saveUser(S.uid, { nowPlaying: null }).then(() => toast("Cleared what you're playing"));
 const resolve = k => isGuest(k) && S.guests[k]?.claimedBy ? S.guests[k].claimedBy : k;
 const nameOf = k => isGuest(k) ? (S.guests[k]?.name || "…") : (S.users[k]?.name || (k === S.uid ? S.profile?.name : "") || "Player");
 const canEditPerson = k => k === S.uid || (isGuest(k) && S.guests[k]?.owner === S.uid && !S.guests[k]?.claimedBy);
@@ -709,6 +721,24 @@ function mediaHtml(g) {
   return coverHtml(g);
 }
 
+// ================= page-drawn dropdown menus =================
+// The open/closed state lives in ui.menu, so a page redraw keeps an open menu open.
+const ddHandlers = {};
+function dd(id, label, opts, o = {}) {
+  const open = ui.menu === id;
+  return `<div class="dd ${open ? "open" : ""}"><button type="button" class="btn ddb ${o.pri ? "pri" : ""}" data-dd="${id}" ${o.disabled ? "disabled" : ""} aria-haspopup="true" aria-expanded="${open}">${esc(label)} ▾</button>
+    ${open ? `<div class="ddm ${o.right ? "right" : ""}" role="menu">${opts.map(([v, l, hint]) => `<button type="button" role="menuitem" data-ddv="${id}" data-v="${esc(v)}" class="${o.cur === v ? "on" : ""}">${esc(l)}${hint ? `<small>${esc(hint)}</small>` : ""}</button>`).join("")}</div>` : ""}</div>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-dd]"), v = e.target.closest("[data-ddv]");
+  if (v) { e.stopPropagation(); const id = v.dataset.ddv; ui.menu = null; render(); if (ddHandlers[id]) ddHandlers[id](v.dataset.v); return; }
+  if (b) { e.stopPropagation(); ui.menu = ui.menu === b.dataset.dd ? null : b.dataset.dd; render(); return; }
+  if (ui.menu && !e.target.closest(".dd")) { ui.menu = null; render(); }
+}, true);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && ui.menu) { ui.menu = null; render(); } });
+const statusItems = () => STATUS.map(([v, l]) => [v, l + (SSHORT[v] ? ` (${SSHORT[v]})` : ""), SHINT[v]]);
+const modeItems = none => MODES.map(([v, l]) => [v, v ? l + (MSHORT[v] ? ` (${MSHORT[v]})` : "") : none, MHINT[v]]);
+
 // ================= library actions =================
 async function addGame(who, g, extra) {
   const k = slug(g.name), cur = entry(who, k);
@@ -755,7 +785,7 @@ function ctxPeople(ctx) {
 const allPeople = () => { const s = [S.uid]; friendList().forEach(f => s.push(f.uid)); myGuestList().forEach(g => s.push(g.id)); Object.values(S.groups).forEach(g => groupPeople(g).forEach(p => s.push(p))); return [...new Set(s)]; };
 let editOpen = false;
 function openGame(k, ctx) {
-  if (openKey !== k) editOpen = false;
+  if (openKey !== k) { editOpen = false; draft = {}; }
   openKey = k; openCtx = ctx || { mode: "me" };
   const g = S.meta[k]; if (!g) return;
   if (!g.maxp) api.getCatalog(k).then(c => { if (c && c.maxp && S.meta[k]) { S.catMax[k] = c.maxp; S.meta[k].maxp = c.maxp; if (openKey === k) refreshGame(true); } });
@@ -776,24 +806,42 @@ function openGame(k, ctx) {
     });
   }
 }
+// Changes in the details window are a draft until Save.
+let draft = {};
+const isDirty = () => Object.keys(draft).length > 0;
+const dv = (who, k) => Object.assign(pOf(who, k), draft[who] || {});
+function setD(who, patch, redraw = true) { draft[who] = Object.assign(draft[who] || {}, patch); if (redraw) refreshGame(true); else updFoot(); }
+function updFoot() { if ($("dirtyNote")) { $("dirtyNote").textContent = isDirty() ? "Unsaved changes" : ""; $("gCancel").disabled = !isDirty(); $("gSave").textContent = isDirty() ? "Save" : "Done"; } }
+function closeGame(force) { if (!force && isDirty() && !confirm("You have unsaved changes to this game. Discard them?")) return false; draft = {}; $("dlg").close(); return true; }
+async function saveDraft() {
+  const k = openKey, d = draft; draft = {};
+  const w = [];
+  for (const [who, patch] of Object.entries(d)) { if (who === "_maxp") continue; w.push(setEntry(who, k, patch)); }
+  if (d._maxp !== undefined) { const n = parseInt(d._maxp._v, 10) || 0; if (n !== (S.meta[k]?.maxp || 0)) w.push(setMaxPlayers(k, n)); }
+  await Promise.all(w);
+  $("dlg").close(); if (w.length) toast("Saved");
+}
 function refreshGame(force) {
   const k = openKey, g = S.meta[k], box = $("gBody"); if (!g || !box) return;
   if (!force && box.contains(document.activeElement) && /SELECT|INPUT/.test(document.activeElement.tagName)) return;
-  const ctx = openCtx, me = ctx.mode === "lib" ? ctx.who : S.uid, p = pOf(me, k), mine = inLib(me, k), canMe = canEditPerson(me);
+  const ctx = openCtx, me = ctx.mode === "lib" ? ctx.who : S.uid, p = dv(me, k), mine = inLib(me, k), canMe = canEditPerson(me);
   const whose = me === S.uid ? "my" : `${nameOf(me)}'s`;
   const others = ctxPeople(ctx).filter(x => x !== me);
   const grp = ctx.mode === "group" ? S.groups[ctx.gid] : null;
   const inGroup = grp && (S.ggames[ctx.gid] || {})[k];
   const slOn = playCtxActive() && slIds().includes(k);
-  const myTags = entry(me, k)?.tags || g.tags;
+  const myTags = (draft[me] && draft[me].tags) || entry(me, k)?.tags || g.tags;
+  const isNow = S.profile?.nowPlaying?.id === k && Date.now() - S.profile.nowPlaying.at < 864e5 * 3;
+  const mpVal = draft._maxp ? draft._maxp._v : (g.maxp || "");
   box.innerHTML = `
-    <div class="row" style="align-items:flex-start"><h2 class="grow">${esc(g.name)}</h2>${playCtxActive() ? `<button class="btn sm ${slOn ? "pri" : ""}" data-slt="${esc(k)}">${slOn ? "✓ Shortlisted" : "+ Shortlist"}</button>` : ""}</div>
+    <div class="row" style="align-items:flex-start"><h2 class="grow">${esc(g.name)}</h2>
+      ${playCtxActive() ? `<button class="btn sm ${slOn ? "pri" : ""}" data-slt="${esc(k)}">${slOn ? "✓ Shortlisted" : "+ Shortlist"}</button>` : ""}
+      <button class="btn sm ${isNow ? "pri" : ""}" id="gNow" title="Shows friends what you're playing">${isNow ? "✓ Playing now" : "▶ Playing it now"}</button></div>
     ${g.desc ? `<p class="muted">${esc(g.desc)}</p>` : ""}
     ${g.tags.length ? `<div class="tags">${g.tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
     <div class="row" style="background:var(--s2);border-radius:10px;padding:8px 12px;gap:10px">
       <span style="font-size:18px">👥</span><b class="small">Max players</b>
-      <input type="number" id="mpIn" min="1" max="999" value="${g.maxp || ""}" placeholder="?" style="width:84px;min-height:34px" aria-label="Max players">
-      <button class="btn sm" id="mpSave">Save</button>
+      <input type="number" id="mpIn" min="1" max="999" value="${esc(mpVal)}" placeholder="?" style="width:84px;min-height:34px" aria-label="Max players">
       <span class="small muted grow">${g.maxp ? esc(playersTxt(g.maxp)) + (S.fix[k]?.maxp && !entry(me, k)?.maxpSet ? " · filled in automatically" : "") : "Not known yet. Type it in and it's shared with everyone."}</span></div>
     <div class="row">${g.appid ? `<a class="btn sm" href="https://store.steampowered.com/app/${esc(g.appid)}" target="_blank" rel="noopener">Steam page ↗</a>` : `<a class="btn sm" href="https://store.steampowered.com/search/?term=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Find on Steam ↗</a>`}
       <a class="btn sm" href="https://www.youtube.com/results?search_query=${encodeURIComponent(g.name + " trailer")}" target="_blank" rel="noopener">YouTube trailers ↗</a></div>
@@ -810,49 +858,51 @@ function refreshGame(force) {
     ${mine && canMe ? `<details id="eDet" ${editOpen ? "open" : ""}><summary>Edit categories or trailer</summary><div style="display:grid;gap:10px;margin-top:10px">
       <div class="row" id="eTags">${[...new Set([...g.tags, ...allTags()])].map(t => `<button class="chip ${myTags.includes(t) ? "on" : ""}" data-et="${esc(t)}">${esc(t)}</button>`).join("")}</div>
       <div class="row"><input type="text" id="eNew" placeholder="New category" maxlength="24"><button class="btn sm" id="eAdd">Add category</button></div>
-      <label class="f">YouTube trailer link (optional)<div class="row"><input type="url" id="eTr" value="${esc(entry(me, k)?.trailer || "")}" class="grow"><button class="btn sm" id="eTrS">Save</button></div></label></div></details>` : ""}
-    <div class="row" style="justify-content:flex-end"><button class="btn pri lg" id="gPlay">▶ Let's play this</button></div>`;
+      <label class="f">YouTube trailer link (optional)<input type="url" id="eTr" value="${esc(draft[me]?.trailer ?? entry(me, k)?.trailer ?? "")}"></label></div></details>` : ""}`;
+  if (!$("gFoot")) $("dlg").insertAdjacentHTML("beforeend", `<div class="dfoot" id="gFoot"><span class="small grow" id="dirtyNote" style="color:var(--warn)"></span><button class="btn" id="gCancel">Cancel changes</button><button class="btn pri" id="gSave">Done</button></div>`);
+  $("gCancel").onclick = () => { draft = {}; $("dlg").close(); toast("Changes discarded"); };
+  $("gSave").onclick = saveDraft;
+  updFoot();
   const B = box;
-  const save = patch => setEntry(me, k, patch);
-  $("mpSave").onclick = async () => { await setMaxPlayers(k, $("mpIn").value); toast("Max players saved"); refreshGame(true); };
-  $("mpIn").onkeydown = e => { if (e.key === "Enter") $("mpSave").click(); };
-  if ($("gS")) { $("gS").onchange = () => save({ s: $("gS").value, sAuto: false }); $("gM").onchange = () => save({ m: $("gM").value }); $("gW").onclick = () => save({ want: !p.want }); $("gO").onchange = () => save({ own: $("gO").checked }); }
+  $("mpIn").oninput = e => setD("_maxp", { _v: e.target.value }, false);
+  if ($("gS")) { $("gS").onchange = () => setD(me, { s: $("gS").value, sAuto: false }); $("gM").onchange = () => setD(me, { m: $("gM").value }); $("gW").onclick = () => setD(me, { want: !p.want }); $("gO").onchange = () => setD(me, { own: $("gO").checked }); }
   if ($("gAdd")) $("gAdd").onclick = () => addGame(me, g);
   if ($("gRm")) $("gRm").onclick = async () => {
     if (!confirm(`Remove ${g.name} from ${whose} games?`)) return;
-    const prev = clone(entry(me, k)); await api.delLib(me, k); $("dlg").close(); markRemoved(me, [prev], true);
+    const prev = clone(entry(me, k)); await api.delLib(me, k); closeGame(true); markRemoved(me, [prev], true);
     toast(`Removed ${g.name}`, () => { api.setLib(me, k, prev); markRemoved(me, [prev], false); });
   };
   if ($("gGrpAdd")) $("gGrpAdd").onclick = () => addToGroup(ctx.gid, [{ name: g.name, appid: g.appid || "" }]);
   if ($("gGrpRm")) $("gGrpRm").onclick = () => api.delGroupGame(ctx.gid, k).then(() => toast("Removed from group"));
   if ($("eDet")) {
     $("eDet").addEventListener("toggle", e => { editOpen = e.target.open; });
-    $("eTags").onclick = e => { const b = e.target.closest("[data-et]"); if (!b) return; editOpen = true; const cur = new Set(myTags); cur.has(b.dataset.et) ? cur.delete(b.dataset.et) : cur.add(b.dataset.et); b.classList.toggle("on"); save({ tags: [...cur] }); };
-    $("eAdd").onclick = () => { const t = cleanName($("eNew").value).slice(0, 24); if (!t) return; editOpen = true; save({ tags: [...new Set([...myTags, t])] }); };
+    $("eTags").onclick = e => { const b = e.target.closest("[data-et]"); if (!b) return; editOpen = true; const cur = new Set(myTags); cur.has(b.dataset.et) ? cur.delete(b.dataset.et) : cur.add(b.dataset.et); setD(me, { tags: [...cur] }); };
+    $("eAdd").onclick = () => { const t = cleanName($("eNew").value).slice(0, 24); if (!t) return; editOpen = true; setD(me, { tags: [...new Set([...myTags, t])] }); };
     $("eNew").onkeydown = e => { if (e.key === "Enter") $("eAdd").click(); };
-    $("eTrS").onclick = () => save({ trailer: $("eTr").value.trim() }).then(() => { toast("Trailer saved"); setTimeout(() => { $("gMedia").innerHTML = mediaHtml(S.meta[k]); }, 300); });
+    $("eTr").oninput = e => setD(me, { trailer: e.target.value.trim() }, false);
   }
-  B.querySelectorAll("[data-ps]").forEach(sel => sel.onchange = () => setEntry(sel.dataset.ps, k, { s: sel.value, sAuto: false }));
+  B.querySelectorAll("[data-ps]").forEach(sel => sel.onchange = () => setD(sel.dataset.ps, { s: sel.value, sAuto: false }));
   B.querySelectorAll("[data-padd]").forEach(b => b.onclick = () => addGame(b.dataset.padd, g));
-  $("gPlay").onclick = () => letsPlay(k);
+  $("gNow").onclick = () => isNow ? clearNow().then(() => refreshGame(true)) : letsPlay(k, true);
 }
 function personRow(o, k) {
-  const p = pOf(o, k), has = inLib(o, k), ed = canEditPerson(o);
+  const p = dv(o, k), has = inLib(o, k), ed = canEditPerson(o);
   return `<div class="prow" title="${esc(SL[p.s])}: ${esc(SHINT[p.s])}${p.m ? ` · ${esc(ML[p.m])}: ${esc(MHINT[p.m])}` : ""}"><div class="nm">${avatar(o, nameOf(o), "sm")}${esc(nameOf(o))}${isGuest(o) ? `<span class="small muted">no account</span>` : ""}</div>
     <div class="st">${has ? (ed ? `<select data-ps="${esc(o)}" aria-label="${esc(nameOf(o))}'s status">${statusOpts(p.s)}</select>` : `<span class="sdot" data-s="${p.s}"></span>${esc(SL[p.s])}`) : (ed ? `<button class="btn sm" data-padd="${esc(o)}">Add to their games</button>` : `<span class="muted">Doesn't have it</span>`)}
       ${p.hrs ? `<span class="muted">· ${fmtHrs(p.hrs)}</span>` : ""}${p.want ? `<span style="color:var(--warn)">★</span>` : ""}${p.m ? `<span class="muted">· ${esc(ML[p.m])}</span>` : ""}</div></div>`;
 }
-async function letsPlay(k) {
+async function letsPlay(k, stay) {
   const g = S.meta[k];
   await api.saveUser(S.uid, { nowPlaying: { id: k, name: g.name, appid: g.appid || "", at: Date.now() } });
   if (S.play?.mode === "group") await api.updateGroup(S.play.gid, { lastPick: { id: k, by: S.uid, at: Date.now() } });
-  $("dlg").close(); toast(`Have fun playing ${g.name}!`);
+  if (!stay) $("dlg").close(); else refreshGame(true); toast(`Have fun playing ${g.name}!`);
 }
 $("dlg").addEventListener("click", e => {
-  if (e.target.closest("[data-x]")) { $("dlg").close(); return; }
+  if (e.target.closest("[data-x]")) { if (openKey) closeGame(); else $("dlg").close(); return; }
   const s = e.target.closest("[data-slt]"); if (s) { toggleSL(s.dataset.slt); setTimeout(() => refreshGame(true), 150); }
 });
-$("dlg").addEventListener("close", () => { openCtx = null; openKey = null; $("dlg").innerHTML = ""; });
+$("dlg").addEventListener("close", () => { openCtx = null; openKey = null; draft = {}; $("dlg").innerHTML = ""; });
+$("dlg").addEventListener("cancel", e => { if (openKey && isDirty() && !confirm("You have unsaved changes to this game. Discard them?")) e.preventDefault(); });
 const allTags = () => { const c = {}; Object.values(S.meta).forEach(m => m.tags.forEach(t => c[t] = (c[t] || 0) + 1)); return Object.keys(c).sort((a, b) => c[b] - c[a]); };
 
 // ================= PLAY =================
@@ -949,7 +999,7 @@ function drawPlay() {
         <button class="chip ${ui.hideDis ? "on" : ""}" id="tDis">Hide disliked</button>
         ${P.mode === "group" ? `<button class="chip ${ui.fit ? "on" : ""}" id="tFit" title="Hides games whose max players is less than the number of people on">Fits who's on</button>` : ""}</div>` : ""}
       <div class="frow"><input type="text" id="pq" placeholder="Search these games" value="${esc(ui.q)}">
-        <select id="pSort" aria-label="Sort">${[["best", "Best match"], ["az", "A to Z"], ["hrs", "Most played"], ["new", "Recently added"]].map(([k, l]) => `<option value="${k}" ${ui.sort === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+        ${dd("pSort", "Sort: " + ({ best: "Best match", az: "A to Z", hrs: "Most played", new: "Recently added" })[ui.sort], [["best", "Best match", "Owned by more people, wanted, played"], ["az", "A to Z"], ["hrs", "Most played"], ["new", "Recently added"]], { cur: ui.sort, right: true })}
         ${ui.tags.size || ui.q || ui.state || ui.allOwn ? `<button class="btn sm ghost" id="pClear">Clear filters</button>` : ""}</div>
     </div>
     ${arr.length ? `<div class="grid" id="pGrid">${arr.slice(0, ui.limit).map(g => playCard(g, on, insl.has(g.id))).join("")}</div>
@@ -982,7 +1032,7 @@ function wirePlay(arr) {
   if ($("tDis")) $("tDis").onclick = () => { ui.hideDis = !ui.hideDis; render(); };
   if ($("tFit")) $("tFit").onclick = () => { ui.fit = !ui.fit; render(); };
   $("pq").oninput = e => { ui.q = e.target.value; ui.limit = PAGE; render(); };
-  $("pSort").onchange = e => { ui.sort = e.target.value; render(); };
+  ddHandlers.pSort = v => { ui.sort = v; render(); };
   if ($("pClear")) $("pClear").onclick = () => { ui.tags.clear(); ui.q = ""; ui.state = ""; ui.allOwn = false; render(); };
   if ($("pMore")) $("pMore").onclick = () => { ui.limit += PAGE; render(); };
   $("pRandom").onclick = () => spinPick(arr.map(g => g.id), "Random pick");
@@ -1045,19 +1095,19 @@ function drawGames() {
       ${[["", "All", list.length], ["__unk", "Unknown", counts[""] || 0], ...STATUS.slice(1).map(([k, l]) => [k, l, counts[k] || 0])].filter(x => x[0] === "" || x[2]).map(([k, l, c]) => `<button class="chip ${ui.gFilter === k ? "on" : ""}" data-gf="${k}" title="${esc(k === "__unk" ? SHINT[""] : SHINT[k] || "")}">${k ? `<span class="sdot" data-s="${k === "__unk" ? "" : k}"></span>` : ""}${l} <span class="n">${c}</span></button>`).join("")}
       <span class="grow"></span>
       <input type="text" id="gq" placeholder="Filter this list" value="${esc(ui.gq)}" style="min-height:36px;font-size:14px;flex:0 1 200px">
-      <select id="gSort" style="min-height:36px;font-size:14px">${[["name", "A to Z"], ["hrs", "Most played"], ["recent", "Recently played"], ["new", "Recently added"]].map(([k, l]) => `<option value="${k}" ${ui.gSort === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+      ${dd("gSort", "Sort: " + ({ name: "A to Z", hrs: "Most played", recent: "Recently played", new: "Recently added" })[ui.gSort], [["name", "A to Z"], ["hrs", "Most played"], ["recent", "Recently played"], ["new", "Recently added"]], { cur: ui.gSort, right: true })}
       <button class="btn sm ${ui.select ? "pri" : ""}" id="gSel">${ui.select ? "Done" : "Select games"}</button></div>
       ${ui.select ? `<div class="panel" style="padding:12px 14px;margin-bottom:12px;display:grid;gap:10px;border-color:var(--acc)">
         <div class="row"><b>${n} selected</b><button class="btn sm ghost" id="selAll">Select all ${shown.length} shown</button><button class="btn sm ghost" id="selNone" ${n ? "" : "disabled"}>Clear selection</button><span class="grow"></span>${n ? "" : `<span class="small muted">Click games to select them</span>`}</div>
         <div class="row">
-          <select id="bS" ${n ? "" : "disabled"} aria-label="Set status"><option value="">Set status…</option>${statusOpts(null, "s:")}</select>
-          <select id="bM" ${n ? "" : "disabled"} aria-label="Set how it's played"><option value="">Set how it's played…</option>${modeOpts(null, "m:", "Clear (not set)")}</select>
-          <select id="bW" ${n ? "" : "disabled"} aria-label="Want to play"><option value="">★ Want to play…</option><option value="1">Mark ★</option><option value="0">Unmark ★</option></select>
+          ${dd("bS", "Set status", statusItems(), { disabled: !n })}
+          ${dd("bM", "Set how it's played", modeItems("Clear (not set)"), { disabled: !n })}
+          ${dd("bW", "★ Want to play", [["1", "Mark ★", "Wants to play it"], ["0", "Unmark ★", ""]], { disabled: !n })}
           <span class="row" style="gap:6px"><input type="number" id="bP" min="1" max="999" placeholder="Max players" style="width:130px" ${n ? "" : "disabled"}><button class="btn sm" id="bPGo" ${n ? "" : "disabled"}>Set</button></span>
         </div>
         <div class="row">
           <span class="row" style="gap:6px"><input type="text" id="bT" placeholder="Category to add" list="tagList" maxlength="24" style="width:180px" ${n ? "" : "disabled"}><datalist id="tagList">${allTags().map(t => `<option value="${esc(t)}">`).join("")}</datalist><button class="btn sm" id="bTAdd" ${n ? "" : "disabled"}>Add category</button></span>
-          <select id="bTRm" ${n && selTags.length ? "" : "disabled"} aria-label="Remove a category"><option value="">Remove category…</option>${selTags.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join("")}</select>
+          ${dd("bTRm", "Remove category", selTags.map(t => [t, t, ""]), { disabled: !(n && selTags.length) })}
           <span class="grow"></span><button class="btn danger" id="bRm" ${n ? "" : "disabled"}>Remove ${n || ""} game${n === 1 ? "" : "s"}</button>
         </div></div>` : ""}
       <div class="grid">${shown.map(e => libCard(e)).join("")}</div>${!shown.length ? `<p class="muted">No games match.</p>` : ""}`
@@ -1071,7 +1121,7 @@ function drawGames() {
   if ($("expL")) $("expL").onclick = () => exportPop(who);
   $("pasteImp").onclick = () => pasteImport(who);
   v.querySelectorAll("[data-gf]").forEach(b => b.onclick = () => { ui.gFilter = b.dataset.gf; render(); });
-  if ($("gq")) { $("gq").oninput = e => { ui.gq = e.target.value; render(); }; $("gSort").onchange = e => { ui.gSort = e.target.value; render(); }; $("gSel").onclick = () => { ui.select = !ui.select; ui.picked.clear(); render(); }; }
+  if ($("gq")) { $("gq").oninput = e => { ui.gq = e.target.value; render(); }; ddHandlers.gSort = v => { ui.gSort = v; render(); }; $("gSel").onclick = () => { ui.select = !ui.select; ui.picked.clear(); render(); }; }
   if (ui.select && $("selAll")) wireBulk(who, whose, shown, L);
   v.querySelectorAll("[data-lib]").forEach(c => c.onclick = () => { const k = c.dataset.lib; if (ui.select) { ui.picked.has(k) ? ui.picked.delete(k) : ui.picked.add(k); render(); } else openGame(k, isMe ? { mode: "me" } : { mode: "lib", who }); });
 }
@@ -1081,15 +1131,15 @@ function wireBulk(who, whose, shown, L) {
   const plural = c => `${c} game${c === 1 ? "" : "s"}`;
   $("selAll").onclick = () => { shown.forEach(e => ui.picked.add(e.key)); render(); };
   $("selNone").onclick = () => { ui.picked.clear(); render(); };
-  $("bS").onchange = e => { if (!e.target.value) return; const v = e.target.value.slice(2); run(() => ({ s: v, sAuto: false }), c => `Set ${plural(c)} to ${SL[v]}`); };
-  $("bM").onchange = e => { if (!e.target.value) return; const v = e.target.value.slice(2); run(() => ({ m: v }), c => v ? `Set ${plural(c)} to ${ML[v]}` : `Cleared how it's played on ${plural(c)}`); };
-  $("bW").onchange = e => { if (!e.target.value) return; const v = e.target.value === "1"; run(() => ({ want: v }), c => `${v ? "Marked" : "Unmarked"} ★ on ${plural(c)}`); };
+  ddHandlers.bS = v => run(() => ({ s: v, sAuto: false }), c => `Set ${plural(c)} to ${SL[v]}`);
+  ddHandlers.bM = v => run(() => ({ m: v }), c => v ? `Set ${plural(c)} to ${ML[v]}` : `Cleared how it's played on ${plural(c)}`);
+  ddHandlers.bW = v => { const on = v === "1"; run(() => ({ want: on }), c => `${on ? "Marked" : "Unmarked"} ★ on ${plural(c)}`); };
   $("bPGo").onclick = async () => { const nv = parseInt($("bP").value, 10); if (!nv) return; $("bP").value = ""; const ks = keys(); await run(() => ({ maxp: nv, maxpSet: true }), c => `Set max players to ${nv} on ${plural(c)}`); ks.forEach(k => { S.catMax[k] = nv; const m = S.meta[k]; if (m) api.putCatalog(k, { name: m.name, lname: m.name.toLowerCase(), appid: m.appid || "", maxp: nv, updated: Date.now() }); }); };
   $("bP").onkeydown = e => { if (e.key === "Enter") $("bPGo").click(); };
   const tagsOf = k => L[k]?.tags || S.meta[k]?.tags || [];
   $("bTAdd").onclick = () => { const t = cleanName($("bT").value).slice(0, 24); if (!t) return; $("bT").value = ""; run(k => ({ tags: [...new Set([...tagsOf(k), t])] }), c => `Added “${t}” to ${plural(c)}`); };
   $("bT").onkeydown = e => { if (e.key === "Enter") $("bTAdd").click(); };
-  $("bTRm").onchange = e => { const t = e.target.value; if (!t) return; run(k => ({ tags: tagsOf(k).filter(x => x !== t) }), c => `Removed “${t}” from ${plural(c)}`); };
+  ddHandlers.bTRm = t => run(k => ({ tags: tagsOf(k).filter(x => x !== t) }), c => `Removed “${t}” from ${plural(c)}`);
   $("bRm").onclick = async () => {
     const ks = keys(), c = ks.length; if (!c) return;
     if (!confirm(`Remove ${plural(c)} from ${whose} games?\n\n${ks.slice(0, 8).map(k => "• " + (L[k]?.name || k)).join("\n")}${c > 8 ? `\n…and ${c - 8} more` : ""}`)) return;
@@ -1291,7 +1341,9 @@ function drawGroup(gid) {
   keepInputs(() => {
   v.html = `<div class="ph"><div class="grow"><a href="#groups" class="small muted" style="text-decoration:none">← All groups</a><h1 style="margin-top:6px">${esc(g.name)}</h1><p>${pp.length} people · ${countGroupGames(gid)} games</p></div>
       <button class="btn" id="grSet">Settings</button><button class="btn pri lg" data-play="group:${esc(gid)}">▶ Play with this group</button></div>
-    <div class="sec"><h2>People</h2><div class="list">${pp.map(p => { const np = !isGuest(p) && S.users[p]?.nowPlaying; return `<div class="li">${avatar(p, nameOf(p))}<div class="nm">${esc(nameOf(p))}${p === S.uid ? " (you)" : ""}<small>${isGuest(p) ? "No account" : p === g.owner ? "Owner" : "Member"}${np && Date.now() - np.at < 864e5 * 3 ? ` · playing ${esc(np.name)}` : ""} · ${Object.keys(lib(p)).length} games</small></div>
+    <div class="sec"><h2>People</h2><div class="list">${pp.map(p => { const np = !isGuest(p) && nowPlayingOf(p); return `<div class="li">${avatar(p, nameOf(p))}<div class="nm">${esc(nameOf(p))}${p === S.uid ? " (you)" : ""}<small>${isGuest(p) ? "No account" : p === g.owner ? "Owner" : "Member"}${np ? ` · playing ${esc(np.name)}` : ""} · ${Object.keys(lib(p)).length} games</small></div>
+      ${p === S.uid && np ? `<button class="btn sm ghost" data-npclear title="Stop showing what you're playing">✕ Not playing</button>` : ""}
+      ${friendBtn(p)}
       ${(owner && p !== S.uid) || (p === S.uid && !owner) ? `<button class="btn sm ghost danger" data-kick="${esc(p)}">${p === S.uid ? "Leave" : "Remove"}</button>` : ""}</div>`; }).join("")}</div>
       <div style="margin-top:10px"><button class="btn sm" id="grAddP">+ Add people</button></div></div>
     <div class="sec"><h2>Games</h2>
@@ -1305,6 +1357,9 @@ function drawGroup(gid) {
   $("grAddP").onclick = () => addPeopleToGroup(gid);
   $("grPick").onclick = () => pickFromMembers(gid); if ($("grPick2")) $("grPick2").onclick = () => pickFromMembers(gid);
   $("grAll").onchange = e => api.updateGroup(gid, { allGames: e.target.checked });
+  v.querySelectorAll("[data-npclear]").forEach(b => b.onclick = clearNow);
+  v.querySelectorAll("[data-addf]").forEach(b => b.onclick = () => sendRequestTo(b.dataset.addf));
+  v.querySelectorAll("[data-accf]").forEach(b => b.onclick = async () => { await api.updateFriend(b.dataset.accf, { status: "accepted", ["names." + S.uid]: S.profile.name }); toast("Friend added"); });
   v.querySelectorAll("[data-kick]").forEach(b => b.onclick = async () => {
     const p = b.dataset.kick; if (!confirm(p === S.uid ? `Leave ${g.name}?` : `Remove ${nameOf(p)} from ${g.name}?`)) return;
     const raw = [...g.members, ...(g.guests || [])].filter(x => resolve(x) === p);
@@ -1374,7 +1429,7 @@ function drawPeople() {
         <div class="row"><input type="text" id="gName" placeholder="Their name" maxlength="30" style="flex:1 1 150px"><button class="btn" id="gAddP">Add</button></div></div>
       <div class="panel">
         ${inc.length ? `<h2>Friend requests</h2><div class="list">${inc.map(([id, f]) => `<div class="li">${avatar(other(f), nm(f))}<div class="nm">${esc(nm(f))}</div><button class="btn sm pri" data-acc="${esc(id)}">Accept</button><button class="btn sm" data-rm="${esc(id)}">Decline</button></div>`).join("")}</div>` : ""}
-        <h2>Friends</h2><div class="list">${fl.map(f => `<div class="li">${avatar(f.uid, f.name)}<div class="nm">${esc(f.name)}<small>${Object.keys(S.libs[f.uid] || {}).length} games${S.users[f.uid]?.nowPlaying && Date.now() - S.users[f.uid].nowPlaying.at < 864e5 * 3 ? ` · playing ${esc(S.users[f.uid].nowPlaying.name)}` : ""}</small></div><button class="btn sm ghost danger" data-rm="${esc(f.id)}" data-ask="1">Remove</button></div>`).join("") || `<p class="small muted">No friends yet. Share your code, or enter a friend's code.</p>`}</div>
+        <h2>Friends</h2><div class="list">${fl.map(f => `<div class="li">${avatar(f.uid, f.name)}<div class="nm">${esc(f.name)}<small>${Object.keys(S.libs[f.uid] || {}).length} games${nowPlayingOf(f.uid) ? ` · playing ${esc(nowPlayingOf(f.uid).name)}` : ""}</small></div><button class="btn sm ghost danger" data-rm="${esc(f.id)}" data-ask="1">Remove</button></div>`).join("") || `<p class="small muted">No friends yet. Share your code, or enter a friend's code.</p>`}</div>
         ${out.length ? `<h2>Sent requests</h2><div class="list">${out.map(([id, f]) => `<div class="li">${avatar(other(f), nm(f))}<div class="nm">${esc(nm(f))}<small>Waiting for them to accept</small></div><button class="btn sm ghost" data-rm="${esc(id)}">Cancel</button></div>`).join("")}</div>` : ""}
         <h2>People without accounts</h2><div class="list">${gl.map(g => `<div class="li">${avatar(g.id, g.name)}<div class="nm">${esc(g.name)}<small>${Object.keys(S.libs[g.id] || {}).length} games${S.guests[g.id]?.steamId ? " · Steam linked" : ""}</small></div>
           <button class="btn sm" data-gg="${esc(g.id)}">Their games</button><button class="btn sm" data-rep="${esc(g.id)}">They joined: swap for real account</button>
@@ -1434,6 +1489,18 @@ async function addGuest(name) {
   await api.setGuest(id, { name, owner: S.uid, created: Date.now() });
   toast(`Added ${name}`); return id;
 }
+function friendBtn(p) {
+  if (isGuest(p) || p === S.uid) return "";
+  const id = [S.uid, p].sort().join("_"), f = S.friends[id];
+  if (!f) return `<button class="btn sm" data-addf="${esc(p)}">+ Add friend</button>`;
+  if (f.status === "accepted") return "";
+  return f.from === S.uid ? `<span class="small muted">Friend request sent</span>` : `<button class="btn sm pri" data-accf="${esc(id)}">Accept friend request</button>`;
+}
+async function sendRequestTo(uid) {
+  const id = [S.uid, uid].sort().join("_"); if (S.friends[id]) return;
+  await api.setFriend(id, { users: [S.uid, uid], from: S.uid, status: "pending", names: { [S.uid]: S.profile.name, [uid]: nameOf(uid) }, created: Date.now() });
+  toast(`Friend request sent to ${nameOf(uid)}`);
+}
 async function sendRequest(c, msgEl) {
   c = c.trim().toUpperCase(); const say = t => { if (msgEl) msgEl.textContent = t; };
   if (c.length !== 6) return say("Friend codes are 6 characters.");
@@ -1452,16 +1519,21 @@ function openMe() {
     <label class="f">Display name<input type="text" id="myName" value="${esc(S.profile.name)}" maxlength="30"></label>
     <div class="row"><button class="btn pri" id="saveName">Save</button></div>
     <div><div class="small muted">Friend code</div><div class="code" style="font-size:22px">${esc(S.profile.code)}</div></div>
-    ${S.profile.steamId ? `<div class="small muted">Steam account linked. Re-import from Steam on the Games tab to refresh hours.</div>` : ""}
+    <hr><h3>What you're playing</h3>
+    ${S.profile.nowPlaying && Date.now() - S.profile.nowPlaying.at < 864e5 * 3 ? `<div class="row"><span class="grow">Showing: <b>${esc(S.profile.nowPlaying.name)}</b></span><button class="btn sm" id="npClr">Clear</button></div>` : `<p class="small muted">Nothing showing. Use "Playing it now" on a game to show friends what you're playing. It clears itself after 3 days.</p>`}
+    <label class="row small" style="gap:8px"><input type="checkbox" id="npHide" ${S.profile.hideNow ? "" : "checked"}> Show friends what I'm playing</label>
+    ${S.profile.steamId ? `<div class="small muted">Steam account linked. Use Update playtimes on the Games tab to refresh hours.</div>` : ""}
     ${api.fake ? `<hr><h3>Demo: switch test account</h3><div class="row">${others.map(([u, d]) => `<button class="btn sm" data-sw="${esc(u)}">${esc(d.name)}</button>`).join("")}<button class="btn sm" id="newTest">New test account</button></div>` : ""}
     <hr><div class="row"><button class="btn ghost danger" id="outBtn">Sign out</button></div>`);
   $("saveName").onclick = async () => { const n = $("myName").value.trim().slice(0, 30); if (!n) return; await api.saveUser(S.uid, { name: n }); await api.setCode(S.profile.code, { uid: S.uid, name: n }); $("pop").close(); toast("Name saved"); };
   $("outBtn").onclick = () => api.signOut();
+  if ($("npClr")) $("npClr").onclick = () => clearNow().then(openMe);
+  $("npHide").onchange = e => api.saveUser(S.uid, { hideNow: !e.target.checked }).then(() => toast(e.target.checked ? "Friends can see what you're playing" : "What you're playing is hidden"));
   if (api.fake) { $("popBody").querySelectorAll("[data-sw]").forEach(b => b.onclick = () => api.switchTo(b.dataset.sw)); $("newTest").onclick = () => api.signOut(); }
 }
 const pop = (html, noClose) => { $("popBody").innerHTML = html + (noClose ? "" : `<div class="row" style="justify-content:flex-end"><button class="btn ghost" data-close>Close</button></div>`); if (!$("pop").open) $("pop").showModal(); };
 $("pop").addEventListener("click", e => { if (e.target.closest("[data-close]")) $("pop").close(); if (e.target === $("pop")) $("pop").close(); });
-$("dlg").addEventListener("click", e => { if (e.target === $("dlg")) $("dlg").close(); });
+$("dlg").addEventListener("click", e => { if (e.target === $("dlg")) { if (openKey) closeGame(); else $("dlg").close(); } });
 $("meBtn").onclick = openMe;
 
 // ================= global clicks =================
